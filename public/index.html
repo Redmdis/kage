@@ -1,0 +1,1472 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="robots" content="noindex,nofollow">
+<title>Kage — терминал мемкоинов Solana</title>
+<script src="/i18n.js"></script>
+<script src="/guide.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f7a600'/%3E%3Ctext x='16' y='23' font-size='20' font-weight='700' text-anchor='middle' font-family='sans-serif' fill='%230a0a0b'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0a0a0b;--p:#101012;--p2:#16171a;--ln:#1f2024;--chip:#2a2b31;--tx:#f2f2f4;--mt:#7b818b;--gr:#2dd682;--rd:#f6465d;--am:#f5a524;--sol:#9d6bff;--font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;color:inherit}
+svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* верхняя панель */
+.top{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;padding-top:env(safe-area-inset-top,0);border-bottom:1px solid var(--ln);background:var(--bg);flex:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--am);color:#0a0a0b;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800}
+.nav{display:flex;gap:18px;margin-left:10px;font-weight:600;font-size:14px;white-space:nowrap;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{background:none;border:0;padding:0;font:inherit;color:#5d626b;cursor:pointer;height:52px}
+.nav button:hover{color:var(--tx)}
+.nav button.on{color:var(--gr)}
+.nav i{font-style:normal;font-size:11.5px;margin-left:4px;color:var(--am)}
+.sp{flex:1}
+.stat{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mt)}
+.stat b{color:var(--tx);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mt)}
+.dot.ok{background:var(--gr);box-shadow:0 0 0 3px rgba(45,214,130,.18)}
+.dot.bad{background:var(--rd)}
+
+/* вкладки на телефоне */
+.tabs{display:none;flex:none;border-bottom:1px solid var(--ln);background:var(--bg)}
+.tabs button{flex:1;background:none;border:0;padding:12px 6px;font-size:13.5px;font-weight:600;color:var(--mt);border-bottom:2px solid transparent;line-height:1.25}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--gr)}
+
+/* три колонки */
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--ln)}
+.col:last-child{border-right:0}
+.colHead{flex:none;padding:12px 14px 10px;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.colHead h2{margin:0;font-size:15px;font-weight:700;margin-right:auto;white-space:nowrap}
+.seg{display:inline-flex;border-radius:7px;background:var(--p2);padding:2px}
+.seg button{background:none;border:0;border-radius:5px;padding:4px 8px;font-size:12px;font-weight:600;color:var(--mt);cursor:pointer}
+.seg button.on{background:#25262b;color:var(--gr)}
+.q{display:flex;align-items:center;gap:6px;background:var(--p2);border-radius:8px;padding:0 9px;height:30px;min-width:0;flex:1 1 120px;max-width:200px}
+.q svg{color:var(--mt);font-size:14px}
+.q input{background:none;border:0;outline:0;color:var(--tx);font:inherit;font-size:13px;width:100%;min-width:0}
+.q input::placeholder{color:#5d626b}
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2a2b31 transparent}
+.empty{padding:40px 16px;text-align:center;color:var(--mt)}
+
+/* карточка токена */
+.tk{--ring:var(--gr);display:grid;grid-template-columns:70px minmax(0,1fr) auto;column-gap:12px;row-gap:9px;padding:14px 14px 12px;border-bottom:1px solid var(--ln);content-visibility:auto;contain-intrinsic-size:auto 150px}
+.tk.fresh{animation:fresh 1.4s ease-out}
+@keyframes fresh{from{background:rgba(45,214,130,.14)}to{background:transparent}}
+.tkB{display:contents}
+.tkL{grid-column:1;grid-row:1;width:70px}
+.logo{position:relative;width:64px;height:64px;border-radius:11px;border:2px solid var(--ring);background:#17181b;display:grid;place-items:center;font-size:38px;font-weight:300;color:#e7e8ea}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:9px}
+.logo .bd{position:absolute;right:-9px;bottom:-9px;width:24px;height:24px;border-radius:50%;background:#1b1c20;border:2px solid #0a0a0b;display:grid;place-items:center;color:var(--gr);font-size:13px}
+.logo .bd svg{transform:rotate(-45deg);stroke-width:2.4}
+.addr{margin-top:12px;font-size:11.5px;color:var(--mt);text-align:center;width:70px;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
+.addr:hover{color:var(--tx)}
+.tkM{grid-column:2;grid-row:1;min-width:0}
+.nm{display:flex;align-items:baseline;gap:6px;min-width:0}
+.nm b{font-size:17px;font-weight:700;white-space:nowrap;flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}
+.nm span{color:var(--mt);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tags{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;background:#1c1d22;color:#a4a9b3}
+.tag.sol{background:rgba(157,107,255,.14);color:#b99aff}
+.tag.pg{background:rgba(45,214,130,.12);color:var(--gr)}
+.meta{display:flex;align-items:center;gap:11px;margin-top:6px;color:#aeb3bd;font-size:13.5px}
+.age{color:var(--gr);font-weight:700;font-size:15px}
+.meta a,.meta span{display:inline-flex;align-items:center;gap:4px;color:#aeb3bd;text-decoration:none}
+.meta a:hover{color:var(--tx)}
+.meta svg{font-size:15px}
+.tkR{grid-column:3;grid-row:1;text-align:right;line-height:1.5;white-space:nowrap}
+.tkR div{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.tkR small{color:var(--mt);font-size:13px;font-weight:500}
+.tkR .mc b{font-size:17px;font-weight:700}
+.tkR .v b{font-size:17px;font-weight:700}
+.tkR .f,.tkR .tx{font-size:12.5px;color:#c4c8d0}
+.tkR .f small,.tkR .tx small{font-size:12px}
+.tkR .f svg{color:var(--sol)}
+.bar{display:inline-block;width:38px;height:3px;border-radius:2px;background:var(--rd);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gr)}
+.chips{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 6px;border:1px solid var(--chip);border-radius:7px;font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap}
+.chip svg{font-size:14px}
+.chip em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--mt)}
+.chip.g{color:var(--gr)}.chip.a{color:var(--am)}.chip.r{color:var(--rd)}.chip.n{color:#cfd3da}.chip.w{color:#5d626b}
+.go{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;background:#1b1c21;color:#dfe2e8;font-size:12px;font-weight:600;text-decoration:none}
+.go svg{color:var(--gr);fill:var(--gr);stroke:none}
+.go:hover{background:#24262c}
+.go.first{margin-left:auto}
+/* звезда «в мониторинг» */
+.tkL{position:relative}
+.st{position:absolute;left:49px;top:-7px;width:24px;height:24px;border-radius:50%;background:#1b1c20;border:2px solid #0a0a0b;display:grid;place-items:center;padding:0;color:#6b7078;cursor:pointer;font-size:12px}
+.st:hover{color:var(--am)}
+.tk.watched .st{color:var(--am)}
+.tk.watched .st svg{fill:currentColor}
+
+/* экраны «В тренде», «Мониторинг», «Кошельки» */
+.solo{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:760px;margin:0 auto;border-left:1px solid var(--ln);border-right:1px solid var(--ln)}
+.solo .colHead h2{margin-right:auto}
+.hint{padding:8px 14px;font-size:12.5px;color:var(--mt);border-bottom:1px solid var(--ln);line-height:1.45}
+.wq{max-width:none;flex:1 1 260px;padding-right:3px}
+.wq button{flex:none;height:24px;border:0;border-radius:6px;background:var(--gr);color:#04140c;font-weight:700;font-size:12px;padding:0 10px;cursor:pointer}
+.wTabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--ln)}
+.wTab{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 10px;border-radius:8px;background:var(--p2);color:var(--mt);font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.wTab.on{color:var(--tx);border-color:#2f3138}
+.wTab b{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;font-weight:500;color:#5d626b}
+.wTab b:hover{color:var(--rd);background:#222328}
+.wSum{display:flex;gap:26px;flex-wrap:wrap;padding:14px;border-bottom:1px solid var(--ln)}
+.wSum div{display:flex;flex-direction:column;gap:2px}
+.wSum small{color:var(--mt);font-size:12px}
+.wSum b{font-size:20px;font-weight:700}
+.wSum .mini b{font-size:15px}
+.wr{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--ln)}
+.wr .lg{position:relative;width:40px;height:40px;border-radius:9px;background:#17181b;display:grid;place-items:center;font-size:20px;font-weight:300;color:#e7e8ea}
+.wr .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:9px}
+.wr .nmx{min-width:0}
+.wr .nmx b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr .nmx small{color:var(--mt);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr .vl{text-align:right;line-height:1.4;white-space:nowrap}
+.wr .vl b{display:block;font-size:15px;font-weight:700}
+.wr .vl small{font-size:12px;color:var(--mt)}
+.up{color:var(--gr)}.dn{color:var(--rd)}
+.lks{display:flex;gap:6px;margin-top:4px}
+.lks a{font-size:11px;font-weight:600;color:var(--mt);text-decoration:none;padding:1px 7px;border-radius:5px;background:#1b1c21}
+.lks a:hover{color:var(--tx)}
+.lks a.jp{color:#c7f284}
+.wh{display:flex;align-items:baseline;gap:8px;padding:12px 14px 8px;font-size:14px;font-weight:700;border-bottom:1px solid var(--ln);background:var(--bg);position:sticky;top:0;z-index:1}
+.wh small{font-weight:500;color:var(--mt);font-size:12px}
+.tr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--ln);color:inherit;text-decoration:none}
+.tr:hover{background:#121316}
+.tr .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#17181b;font-size:16px;font-weight:700}
+.tr .ic.in{color:var(--gr)}.tr .ic.out{color:var(--rd)}.tr .ic.swap{color:#7aa7ff}.tr .ic.other{color:var(--mt)}
+.tr b{font-size:14px;font-weight:700}
+.tr .lg2{font-size:12.5px;color:#aeb3bd;margin-top:2px;overflow-wrap:anywhere}
+.tr .rt{text-align:right;white-space:nowrap;line-height:1.4}
+.tr .rt b{display:block;font-size:14px}
+.tr .rt small{font-size:12px;color:var(--mt)}
+.pv{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:#1c1d22;color:#a4a9b3;margin-left:6px;vertical-align:1px}
+.pv.jp{background:rgba(199,242,132,.14);color:#c7f284}
+.pv.bad{background:rgba(246,70,93,.15);color:var(--rd)}
+.note{flex:none;padding:7px 14px;border-top:1px solid var(--ln);font-size:11.5px;color:#5d626b;background:var(--bg);line-height:1.4}
+
+/* левая колонка «Горячие» */
+.cols.wide{grid-template-columns:300px repeat(3,minmax(0,1fr))}
+.hotcol .colHead h2{margin-right:auto}
+.hr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.hr:hover{background:#121316}
+.hr .lg{position:relative;width:38px;height:38px;border-radius:9px;background:#17181b;display:grid;place-items:center;font-size:18px;color:#e7e8ea;overflow:hidden}
+.hr .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hr .nmx{min-width:0;line-height:1.35}
+.hr .nmx b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.hr .nmx small{font-size:12px;color:var(--mt);white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.hr .nmx small a{color:var(--mt);text-decoration:none}.hr .nmx small a:hover{color:var(--tx)}
+.hr .vl{text-align:right;line-height:1.35;white-space:nowrap;font-size:12.5px}
+.hr .vl b{font-size:13.5px}
+.hr .go{height:24px;margin-top:3px;padding:0 7px}
+/* кнопка покупки на карточке */
+.go.buy{background:rgba(45,214,130,.14);color:var(--gr);border:0;cursor:pointer;font-family:inherit}
+.go.buy:hover{background:rgba(45,214,130,.24)}
+/* кошелёк в шапке */
+.wbtn{height:32px;border:0;border-radius:8px;background:var(--gr);color:#04140c;font-weight:700;font-size:13px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.wbtn.on{background:var(--p2);color:var(--tx);border:1px solid #2f3138}
+.wbtn.on em{font-style:normal;color:var(--sol);margin-right:6px}
+/* нижняя строка цен */
+.foot{flex:none;display:flex;align-items:center;gap:16px;padding:6px 14px;border-top:1px solid var(--ln);background:var(--bg);font-size:12px;color:var(--mt);white-space:nowrap;overflow:hidden}
+#tkr{display:flex;gap:16px}
+.foot .tkr b{color:var(--tx);font-weight:600;margin-right:4px}
+.foot .tkr i{font-style:normal;margin-left:4px}
+.foot .dev{flex:none;color:var(--mt);text-decoration:none;font-size:11.5px}.foot .dev b{color:var(--tx)}.foot .dev:hover b{color:var(--am)}
+.foot .fn{margin-left:auto;overflow:hidden;text-overflow:ellipsis;color:#5d626b;font-size:11.5px}
+/* окно покупки и выбора кошелька */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.66);display:grid;place-items:center;z-index:60;padding:16px}
+.mdl{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow-y:auto;background:#121316;border:1px solid #26272d;border-radius:14px;padding:18px}
+.mdl h3{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px}
+.mdl h3 .x{margin-left:auto;background:none;border:0;color:var(--mt);font-size:22px;cursor:pointer;line-height:1}
+.mdl .tkn{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.mdl .tkn .lg{position:relative;width:44px;height:44px;border-radius:10px;background:#17181b;display:grid;place-items:center;overflow:hidden;font-size:20px}
+.mdl .tkn .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mdl .tkn small{display:block;color:var(--mt);font-size:12px}
+.mdl label{display:block;font-size:12px;color:var(--mt);margin:12px 0 6px}
+.amt{display:flex;align-items:center;gap:8px;background:var(--p2);border:1px solid #26272d;border-radius:10px;padding:0 12px;height:46px}
+.amt input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:inherit;font-size:20px;font-weight:700}
+.amt span{color:var(--sol);font-weight:700}
+.pre{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pre button{flex:1;min-width:52px;height:30px;border-radius:8px;border:1px solid #26272d;background:none;color:#cfd3da;font-size:12.5px;font-weight:600;cursor:pointer}
+.pre button.on{border-color:var(--gr);color:var(--gr)}
+.qt{margin-top:14px;background:var(--p2);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7}
+.qt div{display:flex;justify-content:space-between;gap:10px}
+.qt div span:first-child{color:var(--mt)}
+.qt b{font-size:15px}
+.warn{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(246,70,93,.12);color:#ff8a98;font-size:12.5px;line-height:1.45}
+.warn.am{background:rgba(245,165,36,.12);color:#f7c46a}
+.cta{width:100%;margin-top:14px;height:46px;border:0;border-radius:10px;background:var(--gr);color:#04140c;font-weight:800;font-size:15px;cursor:pointer}
+.cta:disabled{opacity:.45;cursor:default}
+.res{margin-top:12px;font-size:13px;line-height:1.5;text-align:center}
+.res a{color:var(--sol)}
+.wl{display:flex;flex-direction:column;gap:8px}
+.wl button,.wl a{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 14px;border-radius:10px;border:1px solid #26272d;background:var(--p2);color:var(--tx);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit}
+.wl button:hover,.wl a:hover{border-color:#3a3c44}
+.wl small{font-weight:500;color:var(--mt);font-size:12px}
+.wl small.ok{color:var(--gr)}
+.fine{margin-top:12px;font-size:11.5px;color:#5d626b;line-height:1.45}
+
+/* быстрая покупка в шапке */
+.qb{display:flex;align-items:center;gap:4px;height:32px;padding:0 8px;border-radius:8px;background:var(--p2);border:1px solid #26272d;color:var(--gr);font-weight:700;font-size:13px}
+.qb input{width:46px;background:none;border:0;outline:0;color:var(--tx);font:inherit;font-weight:700}
+.qb span{color:var(--sol)}
+.go.qbuy{min-width:64px;justify-content:center}
+/* уведомления */
+.toasts{position:fixed;right:16px;bottom:44px;display:flex;flex-direction:column;gap:8px;z-index:70;max-width:340px}
+.toast{background:#17181c;border:1px solid #2a2b31;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast a{color:var(--sol)}
+/* страница токена */
+.tpo{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;justify-content:center;padding:14px}
+.tp{width:100%;max-width:1320px;background:#0d0d0f;border:1px solid #232429;border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tpH{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+.tpH .lg{position:relative;width:46px;height:46px;border-radius:10px;background:#17181b;display:grid;place-items:center;overflow:hidden;font-size:22px;flex:none}
+.tpH .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tpH .nm2 b{font-size:19px}.tpH .nm2 small{display:block;color:var(--mt);font-size:12.5px}
+.tpH .nm2 small button{background:none;border:0;color:var(--mt);cursor:pointer;padding:0;font:inherit}
+.tpH .nm2 small button:hover{color:var(--tx)}
+.tpS{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
+.tpS div{display:flex;flex-direction:column;font-size:12px;color:var(--mt);line-height:1.4}
+.tpS b{font-size:15px;color:var(--tx)}
+.tpX{background:none;border:0;color:var(--mt);font-size:26px;cursor:pointer;line-height:1;padding:0 4px}
+.tpB{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.tpL{min-width:0;overflow-y:auto;border-right:1px solid var(--ln)}
+.tpR{overflow-y:auto;padding:14px}
+.chart{height:430px;border-bottom:1px solid var(--ln);background:#0a0a0b}
+.chart iframe{width:100%;height:100%;border:0;display:block}
+.tpT{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--ln)}
+.tpT button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 0;font-weight:700;font-size:14px;color:var(--mt);cursor:pointer}
+.tpT button.on{color:var(--tx);border-bottom-color:var(--gr)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-weight:500;color:var(--mt);text-align:right;padding:8px 12px;font-size:12px;position:sticky;top:0;background:#0d0d0f}
+.tbl td{padding:7px 12px;text-align:right;border-top:1px solid #17181b;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl a{color:#cfd3da;text-decoration:none}.tbl a:hover{color:var(--tx)}
+.tbl .lb{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;background:#1c1d22;color:#a4a9b3}
+.tbl .lb.in{background:rgba(246,70,93,.14);color:var(--rd)}.tbl .lb.pl{background:rgba(157,107,255,.14);color:#b99aff}.tbl .lb.dv{background:rgba(245,165,36,.14);color:var(--am)}
+.box{background:#121316;border:1px solid #1f2024;border-radius:12px;padding:12px;margin-bottom:12px}
+.box h4{margin:0 0 10px;font-size:14px}
+.trd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trd button{height:42px;border-radius:10px;border:0;font-weight:800;font-size:14px;cursor:pointer}
+.trd .b{background:var(--gr);color:#04140c}.trd .s{background:rgba(246,70,93,.16);color:var(--rd)}
+.qrow{display:flex;gap:6px;margin-top:8px}
+.qrow button{flex:1;height:32px;border-radius:8px;border:0;background:rgba(45,214,130,.12);color:var(--gr);font-weight:700;font-size:12.5px;cursor:pointer}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+.grid3 div{display:flex;flex-direction:column;font-size:11.5px;color:var(--mt);gap:2px}
+.grid3 b{font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;color:var(--mt)}
+.kv b,.kv a{color:var(--tx);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv a:hover{color:var(--sol)}
+.lnk{display:flex;flex-wrap:wrap;gap:6px}
+.lnk a{font-size:12px;font-weight:600;color:#dfe2e8;text-decoration:none;padding:5px 9px;border-radius:7px;background:#1b1c21}
+.lnk a:hover{background:#24262c}
+.lnk a.pf{background:rgba(45,214,130,.14);color:var(--gr)}
+.rk{font-size:12.5px;line-height:1.45;padding:4px 0;color:#ff8a98}.rk.warn2{color:#f7c46a}
+.tk .logo,.tk .nm b,.hr .lg,.hr .nmx b{cursor:pointer}
+@media (max-width:980px){
+  .tpo{padding:0}.tp{border-radius:0;border:0}
+  .tpB{display:block;overflow-y:auto}.tpL,.tpR{overflow:visible;border-right:0}
+  .chart{height:340px}.tpS{margin-left:0;gap:16px}
+  .qb input{width:38px}
+}
+
+@media (max-width:1399px){.cols.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.cols.wide .hotcol{display:none}}
+@media (max-width:980px){
+  .cols.wide .hotcol{display:none}.cols.wide .hotcol.on{display:flex}
+  .foot .fn{display:none}
+  .wbtn{height:30px;font-size:12px;padding:0 10px}
+  .stat .hide{display:none}
+  .top{height:auto;flex-wrap:wrap;gap:0 12px}
+  .brand,.stat{height:50px}
+  .nav{order:5;width:100%;margin:0;gap:22px;overflow-x:auto;border-top:1px solid var(--ln)}
+  .nav button{height:42px}
+  .solo{border-left:0;border-right:0}
+  .tabs{display:flex}
+  .cols{display:block;overflow:hidden}
+  .col{height:100%;border-right:0;display:none}
+  .col.on{display:flex}
+  .colHead{padding:10px 12px}
+  .colHead h2{display:none}
+  .q{max-width:none}
+  .top{padding:0 12px}
+  .tk{padding:13px 12px 11px;column-gap:10px}
+}
+@media (max-width:560px){
+  .tkR .mc b,.tkR .v b{font-size:16px}
+  .nm b{font-size:16px}
+  .go span,.chip.hld{display:none}
+  .go{width:34px;padding:0;justify-content:center}
+  .go.first{margin-left:auto}
+  .tabs button{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.tk.fresh{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i>K</i>Kage</div>
+  <nav class="nav" id="nav"><button type="button" data-v="trenches" class="on">Trenches</button><button type="button" data-v="trend">В тренде</button><button type="button" data-v="watch">Мониторинг<i id="wcnt"></i></button><button type="button" data-v="wallets">Кошельки</button><button type="button" data-v="sniper">🎯 Снайпер</button></nav>
+  <div class="sp"></div>
+  <div class="stat"><span class="dot" id="dot"></span><span class="hide" id="upd">подключаюсь…</span></div>
+  <label class="qb" title="Быстрая покупка: сумма для кнопки ⚡ на карточках. Каждую сделку всё равно подтверждаете в кошельке.">⚡<input id="qbAmt" inputmode="decimal" autocomplete="off"><span>SOL</span></label>
+  <button class="wbtn" id="wbtn" type="button">Подключить кошелёк</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-c="new" class="on">Новые токены</button>
+  <button data-c="soon">Скоро будет заполнен</button>
+  <button data-c="done">Лаунч состоялся</button>
+  <button data-c="hot">Горячие</button>
+</nav>
+<section class="solo" id="v-trend" hidden>
+  <div class="colHead"><h2>В тренде</h2>
+    <label class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q-trend" placeholder="Ключевое слово" autocomplete="off" spellcheck="false"></label>
+    <div class="seg" id="sortTrend"><button class="on" data-v="vol" title="По обороту за 24 часа">V</button><button data-v="tx" title="По числу сделок">TX</button><button data-v="mc" title="По капитализации">MC</button></div></div>
+  <div class="hint">Токены из трёх колонок Trenches с самым большим оборотом за 24 часа. Нажмите ★ на карточке, чтобы добавить токен в мониторинг.</div>
+  <div class="list" id="l-trend"><div class="empty">Загружаю ленту…</div></div>
+</section>
+<section class="solo" id="v-watch" hidden>
+  <div class="colHead"><h2>Мониторинг</h2></div>
+  <div class="hint">Ваши избранные токены (★ на любой карточке). Список хранится только в этом браузере; цены и капитализация обновляются каждые несколько секунд, даже когда токен уже ушёл из колонок.</div>
+  <div class="list" id="l-watch"><div class="empty">Пока пусто. Нажмите ★ на карточке токена в Trenches или «В тренде».</div></div>
+</section>
+<section class="solo" id="v-sniper" hidden><div class="colHead"><h2>🎯 Снайпер</h2></div><div id="snp"></div></section>
+<section class="solo" id="v-wallets" hidden>
+  <div class="colHead"><h2>Кошельки</h2>
+    <form class="q wq" id="wForm"><input id="wIn" placeholder="Адрес кошелька Solana" autocomplete="off" spellcheck="false"><button type="submit">Добавить</button></form></div>
+  <div class="wTabs" id="wTabs" hidden></div>
+  <div class="list" id="wBody"><div class="empty">Вставьте адрес кошелька Solana: покажу баланс SOL и токены со стоимостью. Это только просмотр, ключи не нужны и не запрашиваются.</div></div>
+</section>
+<main class="cols wide" id="v-trenches">
+  <section class="col hotcol" data-col="hot">
+    <div class="colHead"><h2>Горячие</h2>
+      <div class="seg" id="hotDur"><button class="on" data-v="1h">1ч</button><button data-v="6h">6ч</button><button data-v="24h">24ч</button></div></div>
+    <div class="list" id="l-hot"><div class="empty">Загружаю…</div></div>
+  </section>
+  <section class="col on" data-col="new">
+    <div class="colHead"><h2>Новые токены</h2>
+      <label class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q-new" placeholder="Ключевое слово" autocomplete="off" spellcheck="false"></label>
+      <div class="seg" data-p="new"><button class="on" data-v="1" title="Все токены">P1</button><button data-v="2" title="Только с соцсетями (X, сайт или Telegram)">P2</button><button data-v="3" title="Только с капитализацией от $10K">P3</button></div></div>
+    <div class="list" id="l-new"><div class="empty">Загружаю ленту…</div></div>
+  </section>
+  <section class="col" data-col="soon">
+    <div class="colHead"><h2>Скоро будет заполнен</h2>
+      <div class="seg" id="sortSoon"><button class="on" data-v="pct" title="Сортировать по заполнению кривой">%</button><button data-v="mc" title="Сортировать по капитализации">MC</button></div>
+      <label class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q-soon" placeholder="Ключевое слово" autocomplete="off" spellcheck="false"></label>
+      <div class="seg" data-p="soon"><button class="on" data-v="1" title="Все токены">P1</button><button data-v="2" title="Только с соцсетями (X, сайт или Telegram)">P2</button><button data-v="3" title="Только с капитализацией от $10K">P3</button></div></div>
+    <div class="list" id="l-soon"><div class="empty">Загружаю ленту…</div></div>
+  </section>
+  <section class="col" data-col="done">
+    <div class="colHead"><h2>Лаунч состоялся</h2>
+      <label class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q-done" placeholder="Ключевое слово" autocomplete="off" spellcheck="false"></label>
+      <div class="seg" data-p="done"><button class="on" data-v="1" title="Все токены">P1</button><button data-v="2" title="Только с соцсетями (X, сайт или Telegram)">P2</button><button data-v="3" title="Только с капитализацией от $10K">P3</button></div></div>
+    <div class="list" id="l-done"><div class="empty">Загружаю ленту…</div></div>
+  </section>
+</main>
+<footer class="foot" id="foot"><span class="tkr" id="tkr">Цены загружаются…</span><span class="fn">Данные GeckoTerminal, DexScreener, RugCheck, Jupiter и блокчейна Solana. V и TX за 24 часа. Это не торговый совет: значки показывают признаки, а не гарантии.</span><a class="dev" href="https://ronindigitals.com" target="_blank" rel="noopener" data-notr="1">by <b>RONIN Digital</b></a></footer>
+<div class="tpo" id="tpo" hidden><div class="tp" id="tp"></div></div>
+<div class="toasts" id="toasts"></div>
+<div class="ov" id="ov" hidden><div class="mdl" id="mdl" role="dialog" aria-modal="true"></div></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICO = {
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  hat: '<path d="M12 2a5 5 0 0 0-5 5c0 1.5.7 2.8 1.7 3.7V14h6.6v-3.3A5 5 0 0 0 12 2z"/><path d="M8.7 17h6.6M9 20.5h6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  x: '<path d="M4 4l16 16M20 4 4 20"/>',
+  pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3L7 14.2 2 9.3l6.9-1z"/>',
+  pill: '<rect x="2" y="8" width="20" height="8" rx="4"/><path d="M12 8v8"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  sol: '<path d="M5 8h13l2-2.5H7zM5 13.5h13l2-2.5H7zM5 19h13l2-2.5H7z"/>',
+  trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  alert: '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/>',
+};
+const ic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+
+const S = {
+  data: { new: [], soon: [], done: [] }, solUsd: 70, loaded: false, enr: {}, tries: {},
+  tab: "new", sortSoon: "pct", preset: { new: 1, soon: 1, done: 1 }, q: { new: "", soon: "", done: "", trend: "" },
+  view: "trenches", sortTrend: "vol", byMint: new Map(),
+  watch: [], wlive: {}, wallets: [], wsel: null, wdata: {}, wtx: {},
+};
+// хранилище браузера может быть закрыто (приватное окно): тогда списки живут до перезагрузки страницы
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* нет хранилища */ } },
+};
+S.watch = store.get("rt_watch", []).filter((w) => w && typeof w.mint === "string");
+S.wallets = store.get("rt_wallets", []).filter((a) => typeof a === "string");
+S.wsel = S.wallets[0] || null;
+S.qb = (() => { try { const v = parseFloat(localStorage.getItem("rt_qb")); return v > 0 ? v : 0.01; } catch { return 0.01; } })();
+const watchSet = () => new Set(S.watch.map((w) => w.mint));
+
+// ---------- форматы ----------
+const mcFmt = (n) => (n == null ? "—" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + n.toFixed(n >= 100 ? 0 : 1));
+const vFmt = (n) => (n == null ? "—" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + n.toFixed(2));
+const solFmt = (n) => (n == null ? "—" : n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n >= 0.1 ? n.toFixed(3) : n.toFixed(5).replace(/0+$/, "").replace(/\.$/, ""));
+function ageFmt(ms) {
+  const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  return s < 60 ? s + "s" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d";
+}
+const shortAddr = (a) => (a.length > 10 ? a.slice(0, 4) + "…" + a.slice(-4) : a);
+const tone = (v, red, amber) => (v >= red ? "r" : v >= amber ? "a" : "g");
+const chip = (cls, icon, val, extra, title) => `<span class="chip ${cls}" title="${esc(title)}">${ic(icon)}${esc(val)}${extra ? `<em>${esc(extra)}</em>` : ""}</span>`;
+
+// ---------- карточка ----------
+function ringOf(c) {
+  const e = S.enr[c.mint];
+  if (e && e.rugged) return "var(--rd)";
+  if (e && e.top10 != null) return e.top10 >= 50 ? "var(--rd)" : e.top10 >= 30 ? "var(--am)" : "var(--gr)";
+  return "var(--gr)";
+}
+function chipsHTML(c) {
+  const e = S.enr[c.mint];
+  const wait = (icon, title, cls = "") => chip("w " + cls, icon, e === false ? "—" : "…", "", title);
+  let a;
+  if (e) {
+    a = [
+      e.top10 != null ? chip(tone(e.top10, 50, 30), "users", e.top10 + "%", "", "Доля топ-10 держателей без пулов") : wait("users", "Доля топ-10 держателей"),
+      e.dev != null ? chip(e.ctokens >= 10 && tone(e.dev, 10, 3) === "g" ? "a" : tone(e.dev, 10, 3), "hat", e.dev + "%", "", "Сколько держит создатель" + (e.ctokens >= 3 ? "; всего токенов у создателя: " + e.ctokens + (e.ctokens >= 10 ? " (много: серийный запуск)" : "") : "")) : wait("hat", "Доля создателя"),
+      e.insider != null ? chip(tone(e.insider, 20, 5), "eye", e.insider + "%", "", "Доля инсайдерских кошельков (связанные между собой)") : wait("eye", "Доля инсайдеров"),
+      e.holders != null ? chip((e.holders < 30 ? "a" : "n") + " hld", "user", e.holders.toLocaleString("ru-RU"), "", "Всего держателей") : wait("user", "Держателей", "hld"),
+    ].join("");
+  } else {
+    a = [wait("users", "Доля топ-10 держателей"), wait("hat", "Доля создателя"), wait("eye", "Доля инсайдеров"), wait("user", "Держателей", "hld")].join("");
+  }
+  const prog = c.complete || c.progress === 100 ? chip("g", "target", "100%", "", "Кривая заполнена, токен вышел на биржу")
+    : c.progress != null ? chip(c.progress >= 80 ? "g" : "n", "target", c.progress + "%", "", "Заполнение кривой: чем ближе к 100%, тем ближе выход на биржу") : "";
+  const extra = [];
+  if (c.chg1 != null) extra.push(chip(c.chg1 >= 0 ? "g" : "r", "trend", (c.chg1 >= 0 ? "+" : "") + Math.round(c.chg1) + "%", "1ч", "Изменение цены за час" + (c.chg5 != null ? "; за 5 минут " + (c.chg5 >= 0 ? "+" : "") + c.chg5.toFixed(1) + "%" : "")));
+  if (c.paid || c.boost) extra.push(`<span class="chip a" title="${c.paid ? "Создатели оплатили профиль токена на DexScreener" : ""}${c.boost ? (c.paid ? "; " : "") + "активные бусты DexScreener: " + c.boost : ""}">DS${c.boost ? " ⚡" + c.boost : ""}</span>`);
+  if (e && (e.risks?.length || e.mintAuth || e.freezeAuth)) {
+    const r = [...(e.risks || [])];
+    if (e.mintAuth) r.push("создатель может выпускать новые токены");
+    if (e.freezeAuth) r.push("создатель может заморозить токены");
+    extra.push(chip("r", "alert", String(r.length), "", "Риски RugCheck: " + r.join("; ")));
+  }
+  const mint = esc(c.mint);
+  return a + prog + extra.join("") +
+    `<button class="go buy qbuy first" type="button" data-qbuy="${mint}" title="Быстрая покупка на ${S.qb} SOL (подтверждение в кошельке)">${ic("bolt")}${S.qb}</button>` +
+    `<a class="go" href="https://pump.fun/coin/${mint}" target="_blank" rel="noopener noreferrer" title="Открыть на pump.fun">${ic("bolt")}<span>pump.fun</span></a>` +
+    `<a class="go" href="https://dexscreener.com/solana/${mint}" target="_blank" rel="noopener noreferrer" title="Открыть на DexScreener">${ic("bolt")}<span>Dex</span></a>`;
+}
+function bodyHTML(c) {
+  const mc = c.mcap;
+  const young = Date.now() - c.createdAt < 40000; // DexScreener узнаёт токен через ~25 секунд
+  const has = c.vol != null && c.buys + c.sells > 0;
+  const volUsd = has && c.vol > 0 ? c.vol : null; // у DexScreener бывает 0 при ненулевых сделках: тогда честнее прочерк
+  const tx = has ? c.buys + c.sells : young ? 0 : null;
+  const share = has ? Math.round((c.buys / (c.buys + c.sells)) * 100) : 50;
+  const soc = [
+    c.twitter ? `<a href="${esc(c.twitter)}" target="_blank" rel="noopener noreferrer" title="X / Twitter">${ic("x")}</a>` : "",
+    c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener noreferrer" title="Сайт">${ic("globe")}</a>` : "",
+    c.telegram ? `<a href="${esc(c.telegram)}" target="_blank" rel="noopener noreferrer" title="Telegram">${ic("send")}</a>` : "",
+    `<a href="https://x.com/search?q=${encodeURIComponent(c.mint)}" target="_blank" rel="noopener noreferrer" title="Искать в X">${ic("search")}</a>`,
+  ].join("");
+  return `<div class="tkM">
+      <div class="nm"><b data-tok="${esc(c.mint)}" title="Открыть страницу токена">${esc(c.symbol)}</b><span>${esc(c.name)}</span></div>
+      <div class="tags"><span class="tag sol">${ic("sol")}SOL</span><span class="tag ${c.complete ? "pg" : ""}">${c.complete ? "pump-amm" : "pump"}</span></div>
+      <div class="meta"><span class="age">${ageFmt(c.createdAt)}</span>${soc}</div>
+    </div>
+    <div class="tkR">
+      <div class="mc"><small>MC</small><b>${mcFmt(mc)}</b></div>
+      <div class="v"><small>V</small><b>${volUsd != null ? vFmt(volUsd) : young ? "$0.00" : "—"}</b></div>
+      <div class="f" title="Примерная комиссия площадки (1,25% от оборота), в SOL"><small>F</small>${ic("sol")}${volUsd != null ? solFmt((volUsd / S.solUsd) * 0.0125) : young ? "0" : "—"}</div>
+      <div class="tx"><small>TX</small><b>${tx == null ? "—" : tx.toLocaleString("ru-RU")}</b><span class="bar"><i style="width:${share}%"></i></span></div>
+    </div>
+    <div class="chips">${chipsHTML(c)}</div>`;
+}
+function newCard(c) {
+  const n = document.createElement("article");
+  n.className = "tk" + (S.loaded ? " fresh" : "");
+  n.dataset.m = c.mint;
+  const letter = esc((c.symbol || "?").slice(0, 1).toUpperCase());
+  n.innerHTML = `<div class="tkL"><div class="logo" data-tok="${esc(c.mint)}" title="Открыть страницу токена">${letter}${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="bd">${ic("pill")}</span></div>
+      <button class="st" type="button" data-s="${esc(c.mint)}" title="В мониторинг" aria-label="В мониторинг">${ic("star")}</button>
+      <button class="addr" type="button" title="Скопировать адрес" data-a="${esc(c.mint)}">${esc(shortAddr(c.mint))}</button></div><div class="tkB"></div>`;
+  const im = n.querySelector("img");
+  if (im) im.onerror = () => im.remove();
+  return n;
+}
+function patch(el, items, emptyMsg) {
+  const keep = new Map();
+  const ws = watchSet();
+  for (const n of el.children) if (n.dataset && n.dataset.m) keep.set(n.dataset.m, n);
+  const hint = el.querySelector(".empty");
+  if (hint) hint.remove();
+  let prev = null;
+  for (const c of items) {
+    let n = keep.get(c.mint);
+    if (n) keep.delete(c.mint); else n = newCard(c);
+    const h = bodyHTML(c);
+    if (n._h !== h) { n.querySelector(".tkB").innerHTML = h; n._h = h; }
+    n.style.setProperty("--ring", ringOf(c));
+    n.classList.toggle("watched", ws.has(c.mint));
+    const ref = prev ? prev.nextSibling : el.firstChild;
+    if (n !== ref) el.insertBefore(n, ref);
+    prev = n;
+  }
+  keep.forEach((n) => n.remove());
+  if (!items.length && !el.firstChild) el.innerHTML = `<div class="empty">${esc(emptyMsg || "Пока ничего не подходит")}</div>`;
+}
+// «В тренде»: токены из трёх колонок, у которых есть оборот, по убыванию выбранной метрики
+function trendItems() {
+  let a = [...S.byMint.values()].filter((c) => c.vol > 0);
+  const q = S.q.trend.trim().toLowerCase();
+  if (q) a = a.filter((c) => (c.symbol + " " + c.name + " " + c.mint).toLowerCase().includes(q));
+  const key = { vol: (c) => c.vol, tx: (c) => (c.buys || 0) + (c.sells || 0), mc: (c) => c.mcap ?? 0 }[S.sortTrend];
+  return a.sort((x, y) => key(y) - key(x)).slice(0, 50);
+}
+// «Мониторинг»: сохранённые токены; цифры берём из свежей ленты, а если токен из неё ушёл, то с сервера
+function watchItems() {
+  return S.watch.map((w) => {
+    const live = S.byMint.get(w.mint);
+    if (live) return live;
+    const x = S.wlive[w.mint] || {};
+    const progress = x.progress ?? null;
+    return { ...w, mcap: x.mcap ?? w.mcap, vol: x.vol, buys: x.buys || 0, sells: x.sells || 0, progress, complete: w.complete || progress >= 100 };
+  });
+}
+function filtered(col) {
+  let a = S.data[col].slice();
+  const q = S.q[col].trim().toLowerCase();
+  if (q) a = a.filter((c) => (c.symbol + " " + c.name + " " + c.mint).toLowerCase().includes(q));
+  const p = S.preset[col];
+  if (p === 2) a = a.filter((c) => c.twitter || c.website || c.telegram);
+  if (p === 3) a = a.filter((c) => (c.mcap ?? 0) >= 10000);
+  if (col === "soon") a.sort(S.sortSoon === "mc" ? (x, y) => (y.mcap ?? 0) - (x.mcap ?? 0) : (x, y) => (y.progress ?? 0) - (x.progress ?? 0));
+  return a;
+}
+function renderAll() {
+  const n = S.watch.length;
+  $("wcnt").textContent = n ? n : "";
+  if (!S.got && S.view !== "watch" && S.view !== "wallets") return; // ждём первую загрузку, пока видна надпись «Загружаю…»
+  if (S.view === "trenches") for (const col of ["new", "soon", "done"]) patch($("l-" + col), filtered(col));
+  else if (S.view === "trend") patch($("l-trend"), trendItems(), "Пока нет токенов с оборотом");
+  else if (S.view === "watch") patch($("l-watch"), watchItems(), "Пока пусто. Нажмите ★ на карточке токена в Trenches или «В тренде».");
+}
+
+// ---------- загрузка ленты ----------
+let pollBusy = false, lastOk = 0;
+async function poll() {
+  if (pollBusy || document.hidden) return;
+  pollBusy = true;
+  try {
+    const r = await fetch("/api", { cache: "no-store" });
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "HTTP " + r.status);
+    for (const k of ["new", "soon", "done"]) S.data[k] = d[k] || [];
+    S.byMint = new Map();
+    for (const k of ["done", "soon", "new"]) for (const c of S.data[k]) S.byMint.set(c.mint, c);
+    if (d.solUsd && !S.solFromTicker) S.solUsd = d.solUsd;
+    lastOk = Date.now();
+    S.got = true;
+    renderAll();
+    S.loaded = true;
+    $("dot").className = "dot ok";
+  } catch (e) {
+    $("dot").className = "dot bad";
+    $("upd").textContent = "нет связи";
+  } finally { pollBusy = false; }
+}
+setInterval(poll, 3000);
+setInterval(() => { renderAll(); if (lastOk) $("upd").textContent = "обновлено " + Math.max(0, Math.round((Date.now() - lastOk) / 1000)) + " с назад"; }, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+// ---------- значки по держателям ----------
+let enrBusy = false;
+function enrichTick() {
+  if (enrBusy || document.hidden) return;
+  const now = Date.now();
+  const need = [];
+  const groups = S.view === "trenches" ? ["new", "soon", "done"].map(filtered)
+    : S.view === "trend" ? [trendItems()] : S.view === "watch" ? [watchItems()] : [];
+  for (const g of groups) {
+    g.slice(0, 25).forEach((c, i) => {
+      const e = S.enr[c.mint], t = S.tries[c.mint] || { n: 0, next: 0 };
+      if (e === false) return;
+      if ((!e && t.next <= now) || (e && e.t < now - 90000 && i < 12)) need.push(c);
+    });
+  }
+  const pick = need.slice(0, 6);
+  if (!pick.length) return;
+  enrBusy = true;
+  fetch("/api?enrich=" + pick.map((c) => [c.mint, c.curve || "", c.assoc || ""].join(":")).join(","), { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => {
+      for (const c of pick) {
+        const v = d.chips && d.chips[c.mint];
+        if (v) { S.enr[c.mint] = { ...v, t: Date.now() }; delete S.tries[c.mint]; }
+        else if (!S.enr[c.mint]) {
+          const t = S.tries[c.mint] || { n: 0, next: 0 };
+          t.n++; t.next = Date.now() + 8000 * t.n;
+          S.tries[c.mint] = t;
+          if (t.n >= 4) S.enr[c.mint] = false;
+        }
+      }
+      renderAll();
+    })
+    .catch(() => {})
+    .finally(() => { enrBusy = false; });
+}
+setInterval(enrichTick, 1300);
+
+// ---------- управление ----------
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest(".addr");
+  if (a) {
+    const old = a.textContent;
+    try { await navigator.clipboard.writeText(a.dataset.a); a.textContent = "скопировано ✓"; } catch { a.textContent = "не вышло"; }
+    setTimeout(() => { a.textContent = old; }, 1200);
+  }
+});
+document.querySelectorAll(".seg[data-p]").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  S.preset[seg.dataset.p] = Number(b.dataset.v);
+  renderAll();
+}));
+$("sortSoon").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("sortSoon").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  S.sortSoon = b.dataset.v;
+  renderAll();
+});
+for (const col of ["new", "soon", "done"]) $("q-" + col).addEventListener("input", (e) => { S.q[col] = e.target.value; renderAll(); });
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".col").forEach((c) => c.classList.toggle("on", c.dataset.col === b.dataset.c));
+  S.tab = b.dataset.c;
+  if (S.tab === "hot") pollHot(true);
+});
+
+// ---------- мониторинг: звезда на карточке ----------
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".st");
+  if (!b) return;
+  const m = b.dataset.s;
+  const i = S.watch.findIndex((w) => w.mint === m);
+  if (i >= 0) S.watch.splice(i, 1);
+  else {
+    const c = S.byMint.get(m) || watchItems().find((x) => x.mint === m);
+    if (!c) return;
+    const { mint, symbol, name, image, createdAt, mcap, creator, curve, assoc, twitter, website, telegram, complete } = c;
+    S.watch.unshift({ mint, symbol, name, image, createdAt, mcap, creator, curve, assoc, twitter, website, telegram, complete });
+    S.watch = S.watch.slice(0, 30);
+  }
+  store.set("rt_watch", S.watch);
+  renderAll();
+  if (S.view === "watch") pollWatch();
+});
+let watchBusy = false;
+async function pollWatch() {
+  if (watchBusy || document.hidden || S.view !== "watch" || !S.watch.length) return;
+  watchBusy = true;
+  try {
+    const q = S.watch.map((w) => [w.mint, w.curve || ""].join(":")).join(",");
+    const r = await fetch("/api?watch=" + q, { cache: "no-store" });
+    const d = await r.json();
+    if (d.live) { S.wlive = d.live; renderAll(); }
+  } catch { /* покажем то, что уже есть */ }
+  finally { watchBusy = false; }
+}
+setInterval(pollWatch, 6000);
+
+// ---------- «В тренде» ----------
+$("sortTrend").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("sortTrend").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  S.sortTrend = b.dataset.v;
+  renderAll();
+});
+$("q-trend").addEventListener("input", (e) => { S.q.trend = e.target.value; renderAll(); });
+
+// ---------- кошельки ----------
+const usdFmt = (n) => (n == null ? "—" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1000 ? "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n >= 1 ? "$" + n.toFixed(2) : n >= 0.01 ? "$" + n.toFixed(3) : "$" + n.toPrecision(2));
+const amtFmt = (n) => (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n >= 1 ? n.toFixed(2) : n.toPrecision(3));
+const priceFmt = (p) => (p >= 1 ? "$" + p.toFixed(2) : p >= 0.01 ? "$" + p.toFixed(4) : "$" + p.toPrecision(3));
+function renderWallets() {
+  const tabs = $("wTabs"), body = $("wBody");
+  tabs.hidden = !S.wallets.length;
+  tabs.innerHTML = S.wallets.map((a) => `<span class="wTab${a === S.wsel ? " on" : ""}" data-a="${esc(a)}" title="${esc(a)}">${esc(shortAddr(a))}<b data-x="${esc(a)}" title="Убрать из списка">×</b></span>`).join("");
+  if (!S.wsel) { body.innerHTML = '<div class="empty">Вставьте адрес кошелька Solana: покажу баланс SOL и токены со стоимостью. Это только просмотр, ключи не нужны и не запрашиваются.</div>'; return; }
+  const h = S.wdata[S.wsel];
+  if (!h) { body.innerHTML = '<div class="empty">Загружаю кошелёк…</div>'; return; }
+  if (h.err) { body.innerHTML = `<div class="empty">${esc(h.err)}</div>`; return; }
+  const d = h.d;
+  const solUsd = d.sol * S.solUsd;
+  const tokensUsd = d.tokens.reduce((s, t) => s + t.value, 0);
+  const rows = d.tokens.map((t) => {
+    const letter = esc((t.symbol || "?").slice(0, 1).toUpperCase());
+    const chg = t.chg == null ? "" : `<span class="${t.chg >= 0 ? "up" : "dn"}">${t.chg >= 0 ? "+" : ""}${t.chg.toFixed(1)}%</span> `;
+    const m = esc(t.mint);
+    return `<div class="wr">
+      <div class="lg">${letter}${t.image ? `<img src="${esc(t.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
+      <div class="nmx"><b>${esc(t.symbol)}</b><small>${esc(t.name)}</small>
+        <span class="lks"><a href="https://dexscreener.com/solana/${m}" target="_blank" rel="noopener noreferrer" title="График на DexScreener">Dex</a><a class="jp" href="https://jup.ag/swap/${m}-SOL" target="_blank" rel="noopener noreferrer" title="Продать или обменять на Jupiter">Jupiter</a></span></div>
+      <div class="vl"><b>${usdFmt(t.value)}</b><small>${chg}${amtFmt(t.amount)} × ${priceFmt(t.price)}</small></div></div>`;
+  }).join("");
+  const top = body.scrollTop; // автообновление не должно сбрасывать прокрутку
+  body.innerHTML = `<div class="wSum"><div><small>Всего</small><b>${usdFmt(solUsd + tokensUsd)}</b></div>
+      <div class="mini"><small>SOL</small><b>${d.sol.toFixed(3)} <span style="color:var(--mt);font-weight:500">(${usdFmt(solUsd)})</span></b></div>
+      <div class="mini"><small>Токены с ценой</small><b>${d.tokens.length + d.hidden}</b></div></div>
+    ${rows || '<div class="empty">Токенов с известной ценой нет</div>'}
+    ${d.unpriced ? `<div class="hint">Ещё ${d.unpriced} токенов без цены на DexScreener и Jupiter (в сумму не входят). Часто это мусорные токены, которые присылают в кошельки.</div>` : ""}
+    ${d.hidden ? `<div class="hint">Показаны 60 самых дорогих, ещё ${d.hidden} скрыто.</div>` : ""}
+    ${txHTML(S.wsel)}`;
+  body.scrollTop = top;
+}
+// ---------- операции кошелька ----------
+function txHTML(addr) {
+  const h = S.wtx[addr];
+  const head = (extra) => `<div class="wh">Операции <small>${extra}</small></div>`;
+  if (!h) return head("загружаю…");
+  if (h.err) return head("") + `<div class="empty">${esc(h.err)}</div>`;
+  const { txs, tokens, missing } = h.d;
+  const sym = (m) => (m === "SOL" ? "SOL" : tokens[m]?.symbol || shortAddr(m));
+  const px = (m) => (m === "SOL" ? S.solUsd : QUOTE_USD.has(m) ? 1 : tokens[m]?.price ?? null);
+  const rows = txs.map((t) => {
+    const sold = t.legs.filter((l) => l.amt < 0), got = t.legs.filter((l) => l.amt > 0);
+    const isQ = (l) => l.mint === "SOL" || QUOTE_USD.has(l.mint);
+    let title, cls;
+    if (t.kind === "swap") {
+      cls = "swap";
+      const buy = got.find((l) => !isQ(l)), sell = sold.find((l) => !isQ(l));
+      title = sold.some(isQ) && buy ? "Покупка " + sym(buy.mint) : got.some(isQ) && sell ? "Продажа " + sym(sell.mint) : "Своп";
+    } else if (t.kind === "in") { cls = "in"; title = "Получено"; }
+    else if (t.kind === "out") { cls = "out"; title = "Отправлено"; }
+    else { cls = "other"; title = "Операция"; }
+    const f = (l) => `<span class="${l.amt > 0 ? "up" : "dn"}">${l.amt > 0 ? "+" : "−"}${amtFmt(Math.abs(l.amt))} ${esc(sym(l.mint))}</span>`;
+    const legs = t.kind === "swap" ? sold.map(f).join(", ") + " → " + got.map(f).join(", ") : t.legs.map(f).join(", ") || "без движения средств";
+    const usd = t.legs.reduce((mx, l) => { const p = px(l.mint); return p == null ? mx : Math.max(mx, Math.abs(l.amt) * p); }, 0);
+    const pill = (t.venue ? `<span class="pv${t.jup ? " jp" : ""}">${esc(t.venue)}</span>` : "") + (t.ok ? "" : '<span class="pv bad">ошибка</span>');
+    return `<a class="tr" href="https://solscan.io/tx/${esc(t.sig)}" target="_blank" rel="noopener noreferrer" title="Открыть в Solscan">
+      <div class="ic ${cls}">${{ swap: "⇄", in: "↓", out: "↑", other: "•" }[cls]}</div>
+      <div><b>${esc(title)}</b>${pill}<div class="lg2">${legs}</div></div>
+      <div class="rt"><b>${usd > 0 ? "≈" + usdFmt(usd) : ""}</b><small>${t.t ? ageFmt(t.t) + " назад" : ""}</small></div></a>`;
+  }).join("");
+  return head(`последние ${txs.length}`) + (rows || '<div class="empty">Операций пока нет</div>') +
+    (missing ? `<div class="hint">Ещё ${missing} операций подгружаются…</div>` : "");
+}
+const QUOTE_USD = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+let txBusy = false;
+async function fetchTxs(addr, tries = 0) {
+  if (txBusy || !addr) return;
+  txBusy = true;
+  let again = false;
+  try {
+    const r = await fetch("/api?txs=" + encodeURIComponent(addr), { cache: "no-store" });
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "HTTP " + r.status);
+    S.wtx[addr] = { t: Date.now(), d };
+    again = d.missing > 0 && tries < 4; // часть операций не успела загрузиться: докачаем
+  } catch (e) {
+    if (!S.wtx[addr]?.d) S.wtx[addr] = { err: "Не получилось загрузить операции: " + (e.message || e) };
+  } finally { txBusy = false; }
+  if (S.view === "wallets" && S.wsel === addr && S.wdata[addr]?.d) renderWallets();
+  if (again) setTimeout(() => fetchTxs(addr, tries + 1), 1500);
+}
+let walBusy = false;
+async function fetchWallet(addr, force) {
+  const h = S.wdata[addr];
+  if (addr && !S.wtx[addr]) fetchTxs(addr);
+  if (walBusy || !addr || (!force && h && h.d && Date.now() - h.t < 20000)) return;
+  walBusy = true;
+  try {
+    const r = await fetch("/api?wallet=" + encodeURIComponent(addr), { cache: "no-store" });
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || "HTTP " + r.status);
+    S.wdata[addr] = { t: Date.now(), d };
+  } catch (e) {
+    if (!S.wdata[addr]?.d) S.wdata[addr] = { err: "Не получилось загрузить кошелёк: " + (e.message || e) };
+  } finally { walBusy = false; }
+  if (S.view === "wallets") renderWallets();
+  fetchTxs(addr);
+}
+$("wForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const a = $("wIn").value.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) { $("wBody").innerHTML = '<div class="empty">Это не похоже на адрес Solana: нужно 32–44 символа (буквы и цифры).</div>'; return; }
+  if (!S.wallets.includes(a)) { S.wallets.unshift(a); S.wallets = S.wallets.slice(0, 8); store.set("rt_wallets", S.wallets); }
+  S.wsel = a; delete S.wdata[a]; delete S.wtx[a]; $("wIn").value = "";
+  renderWallets(); fetchWallet(a, true);
+});
+$("wTabs").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-x]");
+  if (x) {
+    S.wallets = S.wallets.filter((a) => a !== x.dataset.x); store.set("rt_wallets", S.wallets);
+    if (S.wsel === x.dataset.x) S.wsel = S.wallets[0] || null;
+    renderWallets(); if (S.wsel) fetchWallet(S.wsel);
+    return;
+  }
+  const t = e.target.closest(".wTab");
+  if (t) { S.wsel = t.dataset.a; renderWallets(); fetchWallet(S.wsel); }
+});
+setInterval(() => { if (S.view === "wallets" && S.wsel && !document.hidden) fetchWallet(S.wsel); }, 20000);
+
+
+// ---------- «Горячие» ----------
+S.hotDur = "1h"; S.hot = {};
+const hotVisible = () => S.view === "trenches" && (innerWidth >= 1400 || (innerWidth <= 980 && S.tab === "hot"));
+let hotBusy = false;
+async function pollHot(force) {
+  if (hotBusy || document.hidden || !hotVisible()) return;
+  const h = S.hot[S.hotDur];
+  if (!force && h && Date.now() - h.t < 55000) return;
+  hotBusy = true;
+  const dur = S.hotDur;
+  try {
+    // напрямую из браузера: лимит GeckoTerminal считается для каждого посетителя, а не для общих серверов Netlify
+    let items = null;
+    try { items = hotMap(await (await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?duration=${dur}&include=base_token&page=1`)).json(), dur); } catch { items = null; }
+    if (!items) {
+      const r = await fetch("/api?hot=" + dur, { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok || d.error) throw new Error(d.error || "HTTP " + r.status);
+      items = d.items;
+    }
+    S.hot[dur] = { t: Date.now(), items };
+  } catch (e) {
+    if (!S.hot[S.hotDur]) S.hot[S.hotDur] = { t: Date.now() - 40000, items: null, err: "Не загрузилось, повторю через несколько секунд" };
+  } finally { hotBusy = false; }
+  renderHot();
+}
+function hotMap(r, dur) {
+  if (!r || !Array.isArray(r.data)) return null;
+  const k = "h" + dur.replace("h", "");
+  const inc = new Map((r.included || []).map((t) => [t.id, t.attributes || {}]));
+  const seen = new Set(), out = [];
+  const n = (v) => (v == null || v === "" || isNaN(v) ? null : Number(v));
+  for (const p of r.data) {
+    const a = p.attributes || {}, tid = p.relationships?.base_token?.data?.id || "", t = inc.get(tid) || {};
+    const mint = t.address || tid.replace(/^solana_/, "");
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint) || seen.has(mint)) continue;
+    seen.add(mint);
+    out.push({ mint, symbol: t.symbol || "?", name: t.name || "", image: typeof t.image_url === "string" && /^https:\/\//.test(t.image_url) ? t.image_url : null,
+      createdAt: Date.parse(a.pool_created_at) || null, mcap: n(a.market_cap_usd) ?? n(a.fdv_usd), vol: n(a.volume_usd?.[k]), chg: n(a.price_change_percentage?.[k]) });
+  }
+  return out;
+}
+function renderHot() {
+  const el = $("l-hot"), h = S.hot[S.hotDur];
+  if (!h) { el.innerHTML = '<div class="empty">Загружаю…</div>'; return; }
+  if (!h.items) { el.innerHTML = `<div class="empty">${esc(h.err)}</div>`; return; }
+  const dl = { "1h": "1ч", "6h": "6ч", "24h": "24ч" }[S.hotDur];
+  el.innerHTML = h.items.map((c) => {
+    const m = esc(c.mint), letter = esc((c.symbol || "?").slice(0, 1).toUpperCase());
+    const chg = c.chg == null ? "" : `<span class="${c.chg >= 0 ? "up" : "dn"}">${c.chg >= 0 ? "+" : ""}${Math.round(c.chg)}%</span>`;
+    return `<div class="hr">
+      <div class="lg" data-tok="${m}">${letter}${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
+      <div class="nmx"><b data-tok="${m}">${esc(c.symbol)}</b><small>${c.createdAt ? ageFmt(c.createdAt) + " · " : ""}<a href="https://pump.fun/coin/${m}" target="_blank" rel="noopener noreferrer" title="Открыть на pump.fun">pump.fun</a> · <a href="https://dexscreener.com/solana/${m}" target="_blank" rel="noopener noreferrer" title="График на DexScreener">Dex</a></small></div>
+      <div class="vl"><div>MC <b>${mcFmt(c.mcap)}</b></div><div>V${dl} ${vFmt(c.vol)} ${chg}</div>
+        <button class="go buy qbuy" type="button" data-qbuy="${m}" title="Быстрая покупка на ${S.qb} SOL">${ic("bolt")}${S.qb}</button></div></div>`;
+  }).join("") || '<div class="empty">Пусто</div>';
+}
+$("hotDur").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $("hotDur").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  S.hotDur = b.dataset.v; renderHot(); pollHot();
+});
+setInterval(pollHot, 5000);
+addEventListener("resize", () => pollHot());
+
+// ---------- строка цен внизу ----------
+async function pollTicker() {
+  if (document.hidden) return;
+  try {
+    const d = await (await fetch("/api?ticker=1", { cache: "no-store" })).json();
+    const P = d.prices || {};
+    if (P.SOL?.price) { S.solUsd = P.SOL.price; S.solFromTicker = true; }
+    const pf = (v) => (v >= 1000 ? "$" + v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "$" + v.toFixed(2));
+    $("tkr").innerHTML = ["BTC", "ETH", "SOL", "BNB"].filter((k) => P[k]?.price).map((k) =>
+      `<span class="tkr"><b>${k}</b>${pf(P[k].price)}${P[k].chg == null ? "" : `<i class="${P[k].chg >= 0 ? "up" : "dn"}">${P[k].chg >= 0 ? "+" : ""}${P[k].chg.toFixed(2)}%</i>`}</span>`).join("") || "Цены недоступны";
+  } catch { /* оставим прошлые цены */ }
+}
+pollTicker(); setInterval(pollTicker, 20000);
+
+// ---------- кошелёк: Phantom / Solflare / Backpack (подписывает сам кошелёк, ключей мы не видим) ----------
+const RPC_URL = "https://api.mainnet-beta.solana.com";
+const WSOL = "So11111111111111111111111111111111111111112";
+const WALLETS = [
+  { id: "phantom", name: "Phantom", url: "https://phantom.app/", get: () => (window.phantom?.solana?.isPhantom ? window.phantom.solana : null) },
+  { id: "solflare", name: "Solflare", url: "https://solflare.com/", get: () => (window.solflare?.isSolflare ? window.solflare : null) },
+  { id: "backpack", name: "Backpack", url: "https://backpack.app/", get: () => (window.backpack?.isBackpack ? window.backpack : null) },
+];
+const W = { prov: null, id: null, addr: null, bal: null };
+const sget = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const sset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* нет хранилища */ } };
+// mainnet-beta отвечает браузерам 403, поэтому основной узел — publicnode (CORS открыт), mainnet-beta — запасной
+const RPCS = ["https://solana-rpc.publicnode.com", RPC_URL];
+async function rpc(method, params) {
+  let last;
+  for (const url of RPCS) {
+    let r, d;
+    try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); d = await r.json(); }
+    catch (e) { last = last || e; continue; } // сеть/CORS — пробуем следующий узел
+    if (!d.error) return d.result;
+    if (r.status === 403 || r.status === 429 || d.error.code === 403 || d.error.code === 429) { last = last || new Error(d.error.message || "RPC"); continue; }
+    throw new Error(d.error.message || "RPC"); // настоящая ошибка запроса — не маскируем
+  }
+  throw last || new Error("RPC недоступен");
+}
+async function refreshBal() {
+  if (!W.addr) return;
+  try { W.bal = (await rpc("getBalance", [W.addr, { commitment: "confirmed" }])).value / 1e9; } catch { /* баланс не критичен */ }
+  renderWbtn();
+}
+function renderWbtn() {
+  const b = $("wbtn");
+  b.classList.toggle("on", !!W.addr);
+  b.innerHTML = W.addr ? `<em>◎ ${W.bal == null ? "…" : W.bal.toFixed(3)}</em>${esc(shortAddr(W.addr))}` : "Подключить кошелёк";
+}
+async function connectWallet(id, silent) {
+  const w = WALLETS.find((x) => x.id === id), p = w && w.get();
+  if (!p) return false;
+  try {
+    const r = await p.connect(silent ? { onlyIfTrusted: true } : undefined);
+    const pk = r?.publicKey || p.publicKey;
+    if (!pk) return false;
+    W.prov = p; W.id = id; W.addr = pk.toString(); W.bal = null;
+    sset("rt_wp", id);
+    p.on?.("disconnect", () => { Object.assign(W, { prov: null, id: null, addr: null, bal: null }); renderWbtn(); });
+    if (!S.wallets.includes(W.addr)) { S.wallets.unshift(W.addr); S.wallets = S.wallets.slice(0, 8); store.set("rt_wallets", S.wallets); }
+    renderWbtn(); refreshBal(); feeOwnerCheck();
+    return true;
+  } catch { return false; }
+}
+async function disconnectWallet() {
+  try { await W.prov?.disconnect?.(); } catch { /* всё равно забываем */ }
+  Object.assign(W, { prov: null, id: null, addr: null, bal: null });
+  sset("rt_wp", null); renderWbtn();
+}
+setInterval(() => { if (W.addr && !document.hidden) refreshBal(); }, 30000);
+// модалка
+const ov = $("ov"), mdl = $("mdl");
+let afterConnect = null;
+function closeModal() { ov.hidden = true; mdl.innerHTML = ""; B.mint = null; afterConnect = null; }
+ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".x")) closeModal(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !ov.hidden) closeModal(); });
+function walletModal(then) {
+  afterConnect = then || null;
+  const rows = WALLETS.map((w) => w.get()
+    ? `<button type="button" data-w="${w.id}">${w.name}<small class="ok">установлен</small></button>`
+    : `<a href="${w.url}" target="_blank" rel="noopener noreferrer">${w.name}<small>установить ↗</small></a>`).join("");
+  mdl.innerHTML = `<h3>Подключите кошелёк Solana<button class="x" type="button" aria-label="Закрыть">×</button></h3>
+    <div class="wl">${rows}</div>
+    ${W.addr ? `<div class="wl" style="margin-top:8px"><button type="button" data-off="1">Отключить ${esc(shortAddr(W.addr))}<small>${esc(WALLETS.find((x) => x.id === W.id)?.name || "")}</small></button></div>` : ""}
+    <div class="fine">Сайт видит только адрес кошелька. Каждую покупку вы отдельно подтверждаете в окне своего кошелька. На телефоне откройте этот сайт во встроенном браузере Phantom или Solflare.</div>`;
+  ov.hidden = false;
+}
+mdl.addEventListener("click", async (e) => {
+  const wb = e.target.closest("[data-w]");
+  if (wb) {
+    wb.querySelector("small").textContent = "подключаю…";
+    const ok = await connectWallet(wb.dataset.w);
+    if (!ok) { wb.querySelector("small").textContent = "отклонено"; return; }
+    const then = afterConnect; afterConnect = null;
+    if (then) then(); else closeModal();
+    return;
+  }
+  if (e.target.closest("[data-off]")) { await disconnectWallet(); closeModal(); }
+});
+$("wbtn").addEventListener("click", () => walletModal());
+// тихое переподключение к уже разрешённому кошельку
+addEventListener("load", () => { const id = sget("rt_wp"); if (id) setTimeout(() => connectWallet(id, true), 400); });
+
+// ---------- сделки через Jupiter: покупка, продажа, быстрая покупка ----------
+const JUP = "https://lite-api.jup.ag";
+const MINT_OK = (m) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m || "");
+const B = { mint: null, tok: null, dec: null, quote: null, qt: 0, busy: false, seq: 0, side: "buy", pct: 100, raw: null, ui: null };
+const numSet = (k, d) => { const v = parseFloat(sget(k)); return Number.isFinite(v) && v > 0 ? v : d; };
+let buyAmt = numSet("rt_amt", 0.05), buySlip = numSet("rt_slip", 5);
+let web3p = null;
+// ---------- комиссия площадки (Jupiter platform fee) ----------
+// FEE_WALLET — публичный адрес кошелька Kage для комиссий. Пусто = комиссия выключена.
+// Комиссия всегда берётся в SOL: при покупке из тратимых SOL, при продаже из получаемых.
+// Она идёт на wSOL-счёт этого кошелька; если счёта ещё нет, сделки проходят без комиссии.
+const FEE_WALLET = "Dx5513D3VXJUmBM1Lfh6GLWUydgZxYnF651XfLPJNfMp";
+const FEE_BPS = 75; // 0,75%
+const FEE = { acc: null, missing: false, ready: null };
+FEE.ready = (async () => {
+  if (!FEE_WALLET || !MINT_OK(FEE_WALLET)) return;
+  try {
+    const w3 = await loadWeb3();
+    const ATA = new w3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"), TOKEN = new w3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+    const [ata] = w3.PublicKey.findProgramAddressSync([new w3.PublicKey(FEE_WALLET).toBuffer(), TOKEN.toBuffer(), new w3.PublicKey(WSOL).toBuffer()], ATA);
+    FEE.ata = ata.toBase58();
+    const v = (await rpc("getAccountInfo", [FEE.ata, { encoding: "base64" }])).value;
+    if (v) FEE.acc = FEE.ata; else FEE.missing = true;
+  } catch { /* без комиссии, торговля важнее */ }
+})();
+// не ждём комиссию дольше 3 с, чтобы котировка не тормозила
+const feeQ = async () => { await Promise.race([FEE.ready, new Promise((ok) => setTimeout(ok, 3000))]); return FEE.acc ? `&platformFeeBps=${FEE_BPS}` : ""; };
+const feePct = () => (FEE_BPS / 100).toLocaleString("ru-RU") + "%";
+// владелец кошелька комиссий подключился, а счёта нет -> предложить создать
+async function feeOwnerCheck() {
+  await FEE.ready;
+  if (!FEE.missing || W.addr !== FEE_WALLET) return;
+  const t = toast(`Счёт для комиссий Kage ещё не создан. <button type="button" class="tb" id="feeMk">Создать (≈0,002 SOL)</button>`, 0);
+  $("feeMk").onclick = async () => {
+    try {
+      t.set("Создаю счёт для комиссий… подтвердите в кошельке");
+      const w3 = await loadWeb3(), pk = (x) => new w3.PublicKey(x);
+      const ix = new w3.TransactionInstruction({ programId: pk("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"), data: Uint8Array.from([1]), keys: [
+        { pubkey: pk(W.addr), isSigner: true, isWritable: true }, { pubkey: pk(FEE.ata), isSigner: false, isWritable: true },
+        { pubkey: pk(FEE_WALLET), isSigner: false, isWritable: false }, { pubkey: pk(WSOL), isSigner: false, isWritable: false },
+        { pubkey: w3.SystemProgram.programId, isSigner: false, isWritable: false }, { pubkey: pk("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), isSigner: false, isWritable: false } ] });
+      const bh = (await rpc("getLatestBlockhash", [{ commitment: "confirmed" }])).value.blockhash;
+      const tx = new w3.VersionedTransaction(new w3.TransactionMessage({ payerKey: pk(W.addr), recentBlockhash: bh, instructions: [ix] }).compileToV0Message());
+      let sig;
+      if (W.prov.signAndSendTransaction) { const r = await W.prov.signAndSendTransaction(tx); sig = r?.signature || r; }
+      else { const sg = await W.prov.signTransaction(tx); sig = await rpc("sendTransaction", [btoa(String.fromCharCode(...sg.serialize())), { encoding: "base64", maxRetries: 3 }]); }
+      t.set(`Отправлено, жду сеть… <a href="https://solscan.io/tx/${esc(String(sig))}" target="_blank" rel="noopener noreferrer">Solscan ↗</a>`);
+      for (let i = 0; i < 30; i++) {
+        await new Promise((ok) => setTimeout(ok, 2000));
+        if ((await rpc("getAccountInfo", [FEE.ata, { encoding: "base64" }])).value) { FEE.acc = FEE.ata; FEE.missing = false; t.set(`<span class="up">Счёт для комиссий создан ✓ Комиссия ${feePct()} включена.</span>`); t.close(8000); return; }
+      }
+      t.set("Подтверждения нет — обновите страницу и проверьте ещё раз."); t.close(10000);
+    } catch (e) { t.set(`<span class="dn">${esc(String(e?.message || e))}</span>`); t.close(10000); }
+  };
+}
+function loadWeb3() {
+  if (window.solanaWeb3) return Promise.resolve(window.solanaWeb3);
+  if (!web3p) web3p = new Promise((ok, no) => {
+    const sc = document.createElement("script");
+    sc.src = "https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js";
+    sc.onload = () => (window.solanaWeb3 ? ok(window.solanaWeb3) : no(new Error("библиотека Solana не загрузилась")));
+    sc.onerror = () => { web3p = null; no(new Error("библиотека Solana не загрузилась")); };
+    document.head.appendChild(sc);
+  });
+  return web3p;
+}
+function findTok(m) {
+  return S.byMint.get(m) || Object.values(S.hot).flatMap((h) => h.items || []).find((x) => x.mint === m) || S.watch.find((x) => x.mint === m) || (TP.tok && TP.tok.mint === m ? TP.tok : null) || { mint: m, symbol: shortAddr(m), name: "" };
+}
+// сколько этого токена в подключённом кошельке (сырые единицы + обычные)
+async function tokenBalance(mint) {
+  let r;
+  try { r = await rpc("getTokenAccountsByOwner", [W.addr, { mint }, { encoding: "jsonParsed", commitment: "confirmed" }]); }
+  catch { // публичные узлы не отдают этот запрос браузеру — спрашиваем через свой сервер
+    const d = await (await fetch(`/api?tbal=${encodeURIComponent(W.addr)}:${encodeURIComponent(mint)}`)).json();
+    if (d.error) throw new Error(d.error);
+    r = d;
+  }
+  let raw = 0n, ui = 0, dec = null;
+  for (const a of r.value || []) {
+    const t = a.account?.data?.parsed?.info?.tokenAmount;
+    if (!t) continue;
+    raw += BigInt(t.amount); ui += Number(t.uiAmountString || t.uiAmount || 0); dec = t.decimals;
+  }
+  return { raw, ui, dec };
+}
+async function loadSellBal() {
+  B.raw = null; B.ui = null;
+  if (!W.addr || !B.mint) return;
+  try { const b = await tokenBalance(B.mint); B.raw = b.raw; B.ui = b.ui; if (b.dec != null) B.dec = b.dec; }
+  catch { B.raw = -1n; }
+  renderBuy(); getQuote();
+}
+function openBuy(m, side = "buy") {
+  if (!MINT_OK(m)) return;
+  Object.assign(B, { mint: m, tok: findTok(m), dec: /pump$/.test(m) ? 6 : null, quote: null, qt: 0, busy: false, side, raw: null, ui: null });
+  fetch(`${JUP}/tokens/v2/search?query=${m}`).then((r) => r.json()).then((a) => { const x = Array.isArray(a) && a.find((t) => t.id === m); if (x && Number.isInteger(x.decimals) && B.dec == null) { B.dec = x.decimals; renderQuote(); } }).catch(() => {});
+  renderBuy();
+  if (side === "sell") loadSellBal(); else getQuote();
+}
+function riskWarn(m) {
+  const e = S.enr[m], w = [];
+  if (!e) return "";
+  if (e.rugged) w.push("RugCheck пометил токен как скам (rug)");
+  if (e.top10 >= 50) w.push(`топ-10 держателей владеют ${e.top10}%`);
+  if (e.dev >= 10) w.push(`создатель держит ${e.dev}%`);
+  if (e.insider >= 20) w.push(`инсайдеры держат ${e.insider}%`);
+  if (e.mintAuth) w.push("создатель может выпускать новые токены");
+  if (e.freezeAuth) w.push("создатель может заморозить ваши токены");
+  for (const r of e.risks || []) w.push(r);
+  return w.length ? `<div class="warn">⚠ ${esc(w.join("; "))}</div>` : "";
+}
+function renderBuy() {
+  const t = B.tok, letter = esc((t.symbol || "?").slice(0, 1).toUpperCase()), sell = B.side === "sell";
+  const pres = sell
+    ? [25, 50, 75, 100].map((v) => `<button type="button" data-pct="${v}" class="${v === B.pct ? "on" : ""}">${v}%</button>`).join("")
+    : [0.01, 0.05, 0.1, 0.25, 0.5].map((v) => `<button type="button" data-amt="${v}" class="${v === buyAmt ? "on" : ""}">${v}</button>`).join("");
+  const slips = [1, 5, 10, 20].map((v) => `<button type="button" data-slip="${v}" class="${v === buySlip ? "on" : ""}">${v}%</button>`).join("");
+  const balTxt = !W.addr ? "подключите кошелёк, чтобы увидеть баланс" : B.raw == null ? "загружаю баланс…" : B.raw < 0n ? "баланс не загрузился" : `в кошельке ${amtFmt(B.ui)} ${esc(t.symbol)}`;
+  mdl.innerHTML = `<h3><span class="seg" id="bSide"><button type="button" data-side="buy" class="${sell ? "" : "on"}">Купить</button><button type="button" data-side="sell" class="${sell ? "on" : ""}">Продать</button></span><button class="x" type="button" aria-label="Закрыть">×</button></h3>
+    <div class="tkn"><div class="lg">${letter}${t.image ? `<img src="${esc(t.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
+      <div><b>${esc(t.symbol)}</b> <small>${esc(t.name || "")}${t.mcap ? " · MC " + mcFmt(t.mcap) : ""}</small><small>${esc(shortAddr(B.mint))} · <a href="https://pump.fun/coin/${esc(B.mint)}" target="_blank" rel="noopener noreferrer" style="color:var(--gr)">pump.fun</a></small></div></div>
+    ${sell ? "" : riskWarn(B.mint)}
+    ${sell ? `<label>Сколько продать — ${balTxt}</label>` : `<label for="bAmt">Сумма</label><div class="amt"><input id="bAmt" inputmode="decimal" value="${buyAmt}" autocomplete="off"><span>SOL</span></div>`}
+    <div class="pre">${pres}</div>
+    <label>Проскальзывание</label><div class="pre">${slips}</div>
+    <div id="bQt"></div>
+    <button class="cta" id="bGo" type="button" style="${sell ? "background:var(--rd);color:#fff" : ""}"></button>
+    <div class="res" id="bRes"></div>
+    <div class="fine">Обмен через Jupiter (для токенов на кривой — Pump.fun).${FEE.acc ? ` Комиссия Kage — ${feePct()} от суммы сделки.` : ""} Сетевая комиссия и приоритет — до 0,002 SOL. Сделку вы подтверждаете в своём кошельке. Мемкоины могут обнулиться в любой момент.</div>`;
+  ov.hidden = false;
+  renderQuote();
+}
+function renderQuote() {
+  if (!B.mint || !$("bQt")) return;
+  const q = B.quote, go = $("bGo"), sell = B.side === "sell";
+  let html = "";
+  if (q && q.err) html = `<div class="warn">${esc(q.err)}</div>`;
+  else if (q) {
+    const outDec = sell ? 9 : B.dec;
+    const out = outDec != null ? Number(q.outAmount) / 10 ** outDec : null;
+    const min = outDec != null ? Number(q.otherAmountThreshold) / 10 ** outDec : null;
+    const unit = sell ? "SOL" : esc(B.tok.symbol);
+    const imp = Number(q.priceImpactPct) * 100;
+    const route = [...new Set((q.routePlan || []).map((r) => r.swapInfo?.label).filter(Boolean))].join(" → ");
+    const usd = sell ? (out || 0) * S.solUsd : buyAmt * S.solUsd;
+    html = `<div class="qt"><div><span>Получите ≈</span><b>${out == null ? "…" : sell ? out.toFixed(4) : amtFmt(out)} ${unit}</b></div>
+      <div><span>Минимум с учётом проскальзывания</span><span>${min == null ? "…" : sell ? min.toFixed(4) : amtFmt(min)}</span></div>
+      <div><span>Влияние на цену</span><span class="${imp >= 5 ? "dn" : ""}">${imp < 0.01 ? "<0,01" : imp.toFixed(2)}%</span></div>
+      <div><span>Стоимость</span><span>≈ ${usdFmt(usd)}</span></div>
+      <div><span>Маршрут</span><span>${esc(route || "—")}</span></div>${q.platformFee?.feeBps > 0 ? `<div><span>Комиссия Kage</span><span>${feePct()} в SOL</span></div>` : ""}</div>` + (imp >= 5 ? `<div class="warn">Сделка сдвинет цену на ${imp.toFixed(1)}%: ликвидности мало, уменьшите сумму.</div>` : "");
+  } else if (sell && !W.addr) html = "";
+  else html = `<div class="qt"><div><span>Котировка</span><span>загружаю…</span></div></div>`;
+  if (!sell && W.addr && W.bal != null && buyAmt + 0.005 > W.bal) html += `<div class="warn am">На кошельке ${W.bal.toFixed(3)} SOL — не хватит на сумму и комиссию.</div>`;
+  $("bQt").innerHTML = html;
+  if (!B.busy) {
+    go.disabled = W.addr ? !q || !!q.err : false;
+    go.textContent = !W.addr ? (sell ? "Подключить кошелёк" : "Подключить кошелёк и купить") : sell ? `Продать ${B.pct}%` : `Купить за ${buyAmt} SOL`;
+  }
+}
+let qTimer = null;
+function getQuote(delay = 0) {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(async () => {
+    if (!B.mint) return;
+    const seq = ++B.seq, sell = B.side === "sell";
+    B.quote = null; renderQuote();
+    let url;
+    if (sell) {
+      if (!W.addr || B.raw == null) return; // баланс ещё грузится
+      if (B.raw < 0n) { B.quote = { err: "Не удалось узнать баланс токена, попробуйте ещё раз" }; renderQuote(); return; }
+      const amt = (B.raw * BigInt(B.pct)) / 100n;
+      if (amt <= 0n) { B.quote = { err: "В подключённом кошельке нет этого токена" }; renderQuote(); return; }
+      url = `${JUP}/swap/v1/quote?inputMint=${B.mint}&outputMint=${WSOL}&amount=${amt}&slippageBps=${Math.round(buySlip * 100)}` + await feeQ();
+    } else {
+      const lam = Math.round(buyAmt * 1e9);
+      if (!(lam > 0)) { B.quote = { err: "Введите сумму больше нуля" }; renderQuote(); return; }
+      url = `${JUP}/swap/v1/quote?inputMint=${WSOL}&outputMint=${B.mint}&amount=${lam}&slippageBps=${Math.round(buySlip * 100)}` + await feeQ();
+    }
+    if (seq !== B.seq) return;
+    try {
+      const r = await fetch(url);
+      const d = await r.json();
+      if (seq !== B.seq) return;
+      B.quote = d.outAmount ? d : { err: /route/i.test(d.error || "") ? "Jupiter пока не нашёл маршрут для этого токена. Очень свежие токены появляются через несколько секунд." : "Котировка не получена: " + (d.error || "HTTP " + r.status) };
+      B.qt = Date.now();
+    } catch (e) { if (seq === B.seq) B.quote = { err: "Jupiter не ответил, попробуйте ещё раз" }; }
+    renderQuote();
+  }, delay);
+}
+mdl.addEventListener("input", (e) => {
+  if (e.target.id !== "bAmt") return;
+  const v = parseFloat(e.target.value.replace(",", "."));
+  buyAmt = Number.isFinite(v) && v > 0 ? Math.round(v * 1e6) / 1e6 : 0;
+  if (buyAmt > 0) sset("rt_amt", String(buyAmt));
+  mdl.querySelectorAll("[data-amt]").forEach((b) => b.classList.toggle("on", Number(b.dataset.amt) === buyAmt));
+  getQuote(400);
+});
+mdl.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-amt]"), sl = e.target.closest("[data-slip]"), pc = e.target.closest("[data-pct]"), sd = e.target.closest("[data-side]");
+  if (sd && sd.dataset.side !== B.side) { openBuy(B.mint, sd.dataset.side); return; }
+  if (a) { buyAmt = Number(a.dataset.amt); sset("rt_amt", String(buyAmt)); $("bAmt").value = buyAmt; mdl.querySelectorAll("[data-amt]").forEach((b) => b.classList.toggle("on", b === a)); getQuote(); }
+  if (pc) { B.pct = Number(pc.dataset.pct); mdl.querySelectorAll("[data-pct]").forEach((b) => b.classList.toggle("on", b === pc)); getQuote(); }
+  if (sl) { buySlip = Number(sl.dataset.slip); sset("rt_slip", String(buySlip)); mdl.querySelectorAll("[data-slip]").forEach((b) => b.classList.toggle("on", b === sl)); getQuote(); }
+  if (e.target.closest("#bGo")) doTrade();
+});
+// общая часть: котировка -> транзакция Jupiter -> подпись в кошельке -> ожидание подтверждения
+async function execSwap(quote, onStep) {
+  onStep("Готовлю транзакцию…");
+  const sw = await (await fetch(`${JUP}/swap/v1/swap`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+    quoteResponse: quote, userPublicKey: W.addr, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true,
+    ...(quote.platformFee?.feeBps > 0 && FEE.acc ? { feeAccount: FEE.acc } : {}),
+    prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2000000, priorityLevel: "high" } },
+  }) })).json();
+  if (!sw.swapTransaction) throw new Error(sw.error || "Jupiter не собрал транзакцию");
+  const w3 = await loadWeb3();
+  const tx = w3.VersionedTransaction.deserialize(Uint8Array.from(atob(sw.swapTransaction), (ch) => ch.charCodeAt(0)));
+  onStep("Подтвердите в кошельке…");
+  let sig;
+  if (W.prov.signAndSendTransaction) {
+    const r = await W.prov.signAndSendTransaction(tx);
+    sig = r?.signature || r;
+  } else {
+    const signed = await W.prov.signTransaction(tx);
+    const raw = btoa(String.fromCharCode(...signed.serialize()));
+    sig = await rpc("sendTransaction", [raw, { encoding: "base64", skipPreflight: true, maxRetries: 3 }]);
+  }
+  if (typeof sig !== "string") sig = String(sig);
+  const link = `<a href="https://solscan.io/tx/${esc(sig)}" target="_blank" rel="noopener noreferrer">Solscan ↗</a>`;
+  onStep("Жду подтверждения сети…", link);
+  let st = null;
+  for (let i = 0; i < 30 && !st; i++) {
+    await new Promise((ok) => setTimeout(ok, 2000));
+    try { const v = (await rpc("getSignatureStatuses", [[sig]])).value[0]; if (v && (v.err || v.confirmationStatus === "confirmed" || v.confirmationStatus === "finalized")) st = v; } catch { /* повторим */ }
+  }
+  refreshBal();
+  return { link, ok: st && !st.err, failed: st && st.err, unknown: !st };
+}
+const cancelled = (msg) => /reject|denied|cancel|отклон|closed/i.test(msg);
+async function doTrade() {
+  if (B.busy || !B.mint) return;
+  const mint = B.mint, side = B.side;
+  if (!W.addr) { walletModal(() => { openBuy(mint, side); }); return; }
+  if (side === "buy" && buyAmt >= 1 && !confirm(`Купить ${B.tok.symbol} на ${buyAmt} SOL (≈ ${usdFmt(buyAmt * S.solUsd)})?`)) return;
+  const go = $("bGo");
+  const say = (h) => { if (B.mint === mint && $("bRes")) $("bRes").innerHTML = h; };
+  B.busy = true; go.disabled = true;
+  try {
+    if (!B.quote || B.quote.err || Date.now() - B.qt > 10000) {
+      go.textContent = "Обновляю котировку…";
+      B.quote = null;
+      await new Promise((ok) => { getQuote(); const t = setInterval(() => { if (B.quote) { clearInterval(t); ok(); } }, 150); });
+      if (B.quote.err) throw new Error(B.quote.err);
+    }
+    const r = await execSwap(B.quote, (txt, link) => { if ($("bGo") && B.mint === mint) $("bGo").textContent = txt; if (link) say(`Отправлено ${link}`); });
+    const done = side === "sell" ? "Продано ✓" : "Куплено ✓";
+    say(r.ok ? `<span class="up">${done}</span> ${r.link}` : r.failed ? `<span class="dn">Транзакция не прошла</span> (часто — не хватило проскальзывания). ${r.link}` : `Подтверждения нет за минуту — проверьте: ${r.link}`);
+    if (side === "sell" && B.mint === mint) loadSellBal();
+  } catch (e) {
+    const msg = String(e?.message || e);
+    say(`<span class="dn">${cancelled(msg) ? "Вы отменили транзакцию в кошельке" : esc(msg)}</span>`);
+  } finally {
+    B.busy = false;
+    if (B.mint === mint && $("bGo")) { $("bGo").disabled = false; renderQuote(); }
+  }
+}
+// ---------- быстрая покупка ⚡ ----------
+function toast(html, ms = 9000) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.innerHTML = html;
+  $("toasts").prepend(t);
+  if (ms) setTimeout(() => t.remove(), ms);
+  return { set: (h) => { t.innerHTML = h; }, close: (d = 6000) => setTimeout(() => t.remove(), d) };
+}
+const qbBusy = new Set();
+async function quickBuy(mint, amt = S.qb) {
+  if (!MINT_OK(mint) || qbBusy.has(mint)) return;
+  if (!W.addr) { walletModal(() => { closeModal(); quickBuy(mint, amt); }); return; }
+  const tok = findTok(mint), sym = esc(tok.symbol);
+  if (amt >= 1 && !confirm(`Быстро купить ${tok.symbol} на ${amt} SOL?`)) return;
+  qbBusy.add(mint);
+  const t = toast(`⚡ ${sym}: котировка на ${amt} SOL…`, 0);
+  try {
+    const r = await fetch(`${JUP}/swap/v1/quote?inputMint=${WSOL}&outputMint=${mint}&amount=${Math.round(amt * 1e9)}&slippageBps=${Math.round(buySlip * 100)}` + await feeQ());
+    const q = await r.json();
+    if (!q.outAmount) throw new Error(/route/i.test(q.error || "") ? "Jupiter пока не нашёл маршрут" : q.error || "нет котировки");
+    const res = await execSwap(q, (txt, link) => t.set(`⚡ ${sym}: ${esc(txt)} ${link || ""}`));
+    t.set(res.ok ? `<span class="up">⚡ ${sym}: куплено на ${amt} SOL ✓</span> ${res.link}` : res.failed ? `<span class="dn">⚡ ${sym}: транзакция не прошла</span> ${res.link}` : `⚡ ${sym}: нет подтверждения за минуту ${res.link}`);
+  } catch (e) {
+    const msg = String(e?.message || e);
+    t.set(`<span class="dn">⚡ ${sym}: ${cancelled(msg) ? "отменено в кошельке" : esc(msg)}</span>`);
+  } finally { qbBusy.delete(mint); t.close(8000); }
+}
+$("qbAmt").value = S.qb;
+$("qbAmt").addEventListener("change", (e) => {
+  const v = parseFloat(e.target.value.replace(",", "."));
+  if (Number.isFinite(v) && v > 0) { S.qb = Math.round(v * 1e6) / 1e6; sset("rt_qb", String(S.qb)); }
+  e.target.value = S.qb;
+  for (const el of document.querySelectorAll(".tk")) el._h = null; // перерисовать кнопки ⚡
+  renderAll(); renderHot();
+});
+
+// ---------- страница токена ----------
+const GT_API = "https://api.geckoterminal.com/api/v2/networks/solana";
+const TP = { mint: null, tok: null, info: null, pool: null, trades: null, tab: "holders", timer: null };
+const tpo = $("tpo"), tpEl = $("tp");
+function closeToken() { tpo.hidden = true; tpEl.innerHTML = ""; clearInterval(TP.timer); TP.mint = null; }
+tpo.addEventListener("click", (e) => { if (e.target === tpo || e.target.closest(".tpX")) closeToken(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !tpo.hidden && ov.hidden) closeToken(); });
+function openToken(m) {
+  if (!MINT_OK(m)) return;
+  clearInterval(TP.timer);
+  Object.assign(TP, { mint: m, tok: findTok(m), info: null, pool: null, trades: null, tab: "holders" });
+  tpo.hidden = false;
+  renderToken();
+  // пул для графика и сделок — из браузера (GeckoTerminal), держатели и риски — с нашего сервера (RugCheck)
+  fetch(`${GT_API}/tokens/${m}/pools?page=1`).then((r) => r.json()).then((d) => {
+    if (TP.mint !== m) return;
+    const p = (d.data || [])[0];
+    if (p) {
+      const a = p.attributes || {};
+      TP.pool = { addr: a.address, dex: p.relationships?.dex?.data?.id || "", created: Date.parse(a.pool_created_at) || null, liq: Number(a.reserve_in_usd) || null,
+        price: Number(a.base_token_price_usd) || null, mcap: Number(a.market_cap_usd) || Number(a.fdv_usd) || null, vol: Number(a.volume_usd?.h24) || null,
+        chg: a.price_change_percentage || {}, tx: a.transactions?.h24 || {} };
+    } else TP.pool = { none: true };
+    renderToken(); loadTrades();
+  }).catch(() => { if (TP.mint === m) { TP.pool = { none: true, err: true }; renderToken(); } });
+  fetch("/api?token=" + m, { cache: "no-store" }).then((r) => r.json()).then((d) => { if (TP.mint === m) { TP.info = d.error ? { err: d.error } : d; renderToken(); } })
+    .catch(() => { if (TP.mint === m) { TP.info = { err: "RugCheck не ответил" }; renderToken(); } });
+  TP.timer = setInterval(() => { if (!document.hidden && TP.tab === "trades") loadTrades(); }, 15000);
+}
+async function loadTrades() {
+  const m = TP.mint;
+  if (!TP.pool?.addr) return;
+  try {
+    const d = await (await fetch(`${GT_API}/pools/${TP.pool.addr}/trades`)).json();
+    if (TP.mint !== m) return;
+    TP.trades = (d.data || []).slice(0, 80).map((x) => x.attributes || {});
+  } catch { if (!TP.trades) TP.trades = []; }
+  if (TP.tab === "trades") renderTpTab();
+}
+function holdersHTML() {
+  const i = TP.info;
+  if (!i) return '<div class="empty">Загружаю держателей…</div>';
+  if (i.err) return `<div class="empty">${esc(i.err)}</div>`;
+  const rows = i.holders.map((h, k) => {
+    const lb = (h.pool ? `<span class="lb pl">${esc(h.label || "пул")}</span>` : "") + (h.owner === i.creator ? '<span class="lb dv">DEV</span>' : "") + (h.insider ? '<span class="lb in">инсайдер</span>' : "") + (!h.pool && h.label ? `<span class="lb">${esc(h.label)}</span>` : "");
+    return `<tr><td>${k + 1}. <a href="https://solscan.io/account/${esc(h.owner)}" target="_blank" rel="noopener noreferrer">${esc(shortAddr(h.owner))}</a>${lb}</td><td>${h.amount == null ? "—" : amtFmt(h.amount)}</td><td>${h.pct}%</td></tr>`;
+  }).join("");
+  return `<table class="tbl"><thead><tr><th>Держатель</th><th>Количество</th><th>% предложения</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="hint">Топ-25 по данным RugCheck. «пул» — ликвидность биржи или кривой, это не человек.</div>`;
+}
+function tradesHTML() {
+  if (!TP.pool) return '<div class="empty">Ищу пул…</div>';
+  if (TP.pool.none) return '<div class="empty">Пул токена не найден — сделок пока нет</div>';
+  if (!TP.trades) return '<div class="empty">Загружаю сделки…</div>';
+  if (!TP.trades.length) return '<div class="empty">Сделок нет</div>';
+  const rows = TP.trades.map((t) => {
+    const buy = t.kind === "buy";
+    const tokAmt = Number(buy ? t.to_token_amount : t.from_token_amount);
+    const solAmt = Number(buy ? t.from_token_amount : t.to_token_amount);
+    return `<tr><td>${ageFmt(Date.parse(t.block_timestamp))}</td><td class="${buy ? "up" : "dn"}">${buy ? "Покупка" : "Продажа"}</td><td>${usdFmt(Number(t.volume_in_usd))}</td><td>${amtFmt(tokAmt)}</td><td>${solAmt ? solAmt.toFixed(3) : "—"}</td>
+      <td><a href="https://solscan.io/account/${esc(t.tx_from_address)}" target="_blank" rel="noopener noreferrer">${esc(shortAddr(t.tx_from_address || ""))}</a> <a href="https://solscan.io/tx/${esc(t.tx_hash)}" target="_blank" rel="noopener noreferrer" title="Транзакция">↗</a></td></tr>`;
+  }).join("");
+  return `<table class="tbl"><thead><tr><th>Время</th><th>Тип</th><th>USD</th><th>Токенов</th><th>Котировка</th><th>Кошелёк</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderTpTab() {
+  const el = $("tpTab");
+  if (el) el.innerHTML = TP.tab === "trades" ? tradesHTML() : holdersHTML();
+}
+function renderToken() {
+  const m = TP.mint, t = TP.tok, i = TP.info, p = TP.pool, e = S.enr[m];
+  if (!m) return;
+  const sym = esc(i?.symbol || t.symbol), nm = esc(i?.name || t.name || "");
+  const letter = esc((t.symbol || "?").slice(0, 1).toUpperCase());
+  const mc = p?.mcap ?? t.mcap, price = p?.price;
+  const pf = (v) => (v == null ? "—" : v >= 1 ? "$" + v.toFixed(2) : "$" + v.toPrecision(3));
+  const chg = (k) => { const v = Number(p?.chg?.[k]); return Number.isFinite(v) && p?.chg?.[k] != null ? `<span class="${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</span>` : "—"; };
+  const top10 = i && !i.err ? Math.round(i.holders.filter((h) => !h.pool).slice(0, 10).reduce((s, h) => s + h.pct, 0) * 10) / 10 : e?.top10;
+  const chart = p?.addr ? `<iframe title="График" src="https://www.geckoterminal.com/solana/pools/${esc(p.addr)}?embed=1&info=0&swaps=0&light_chart=0" loading="lazy" referrerpolicy="no-referrer"></iframe>`
+    : `<div class="empty">${p?.none ? "График появится, когда у токена будут сделки" : "Загружаю график…"}</div>`;
+  const dev = i && !i.err && i.creator ? `<div class="box"><h4>Разработчик</h4>
+      <div class="kv"><span>Кошелёк</span><a href="https://solscan.io/account/${esc(i.creator)}" target="_blank" rel="noopener noreferrer">${esc(shortAddr(i.creator))} ↗</a></div>
+      <div class="kv"><span>Доля в холде</span><b class="${i.creatorPct >= 10 ? "dn" : "up"}">${i.creatorPct == null ? "—" : i.creatorPct + "%"}</b></div>
+      <div class="kv"><span>Создал токенов</span><b class="${i.creatorTokens >= 10 ? "dn" : ""}">${i.creatorTokens || "—"}${i.creatorTokens >= 10 ? " (серийный запуск)" : ""}</b></div>
+      <div class="qrow"><button type="button" data-wal="${esc(i.creator)}" style="background:#1b1c21;color:#dfe2e8">Открыть кошелёк разработчика</button></div></div>` : "";
+  const risks = i && !i.err ? [
+    ...(i.rugged ? ["RugCheck: токен помечен как скам"] : []),
+    ...(i.mintAuth ? ["создатель может выпускать новые токены"] : []),
+    ...(i.freezeAuth ? ["создатель может заморозить токены"] : []),
+    ...i.risks.map((r) => r.name + (r.desc ? " — " + r.desc : "")),
+  ] : [];
+  const qset = [S.qb, 0.05, 0.1, 0.5].filter((v, k, a) => a.indexOf(v) === k).slice(0, 4);
+  // при перерисовке не перезагружаем график, если пул тот же
+  const oldFrame = tpEl.querySelector(".chart iframe");
+  tpEl.innerHTML = `<div class="tpH">
+      <div class="lg">${letter}${t.image ? `<img src="${esc(t.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>
+      <div class="nm2"><b>${sym}</b> <span style="color:var(--mt)">${nm}</span><small><button type="button" class="addr2" data-a="${esc(m)}" title="Скопировать адрес">${esc(shortAddr(m))} ⧉</button>${p?.created ? " · " + ageFmt(p.created) : ""}${i?.launchpad ? " · " + esc(i.launchpad) : ""} · <a href="https://pump.fun/coin/${esc(m)}" target="_blank" rel="noopener noreferrer" style="color:var(--gr);text-decoration:none">pump.fun ↗</a></small></div>
+      <div class="tpS"><div>MC<b>${mcFmt(mc)}</b></div><div>Цена<b>${pf(price)}</b></div><div>Объём 24ч<b>${vFmt(p?.vol)}</b></div><div>Держатели<b>${i?.totalHolders != null ? i.totalHolders.toLocaleString("ru-RU") : "—"}</b></div><div>1ч<b>${chg("h1")}</b></div><div>24ч<b>${chg("h24")}</b></div></div>
+      <button class="tpX" type="button" aria-label="Закрыть">×</button></div>
+    <div class="tpB"><div class="tpL">
+      <div class="chart">${chart}</div>
+      <div class="tpT"><button type="button" data-tt="holders" class="${TP.tab === "holders" ? "on" : ""}">Держатели${i?.totalHolders != null ? " " + i.totalHolders.toLocaleString("ru-RU") : ""}</button><button type="button" data-tt="trades" class="${TP.tab === "trades" ? "on" : ""}">Сделки</button></div>
+      <div id="tpTab"></div></div>
+    <div class="tpR">
+      <div class="box"><div class="trd"><button class="b" type="button" data-buy="${esc(m)}">Купить</button><button class="s" type="button" data-sell="${esc(m)}">Продать</button></div>
+        <div class="qrow">${qset.map((v) => `<button type="button" data-qbuy="${esc(m)}" data-qamt="${v}">⚡ ${v}</button>`).join("")}</div>
+        <div class="fine">⚡ — быстрая покупка: сразу окно подтверждения в кошельке.</div></div>
+      <div class="box"><h4>Аудит</h4><div class="grid3">
+        <div>Топ-10<b class="${top10 >= 50 ? "dn" : top10 >= 30 ? "" : "up"}">${top10 == null ? "…" : top10 + "%"}</b></div>
+        <div>Разработчик<b>${i?.creatorPct != null ? i.creatorPct + "%" : e?.dev != null ? e.dev + "%" : "…"}</b></div>
+        <div>Инсайдеры<b class="${e?.insider >= 20 ? "dn" : ""}">${e?.insider != null ? e.insider + "%" : "—"}</b></div>
+        <div>Связанных кошельков<b>${i?.insidersDetected ?? "—"}</b></div>
+        <div>Ликвидность<b>${usdFmt(p?.liq ?? i?.liquidity)}</b></div>
+        <div>Сделок 24ч<b>${p?.tx ? ((p.tx.buys || 0) + (p.tx.sells || 0)).toLocaleString("ru-RU") : "—"}</b></div></div>
+        ${risks.length ? risks.map((r) => `<div class="rk">⚠ ${esc(r)}</div>`).join("") : i && !i.err ? '<div class="rk" style="color:var(--gr)">✓ Явных рисков RugCheck не нашёл</div>' : ""}</div>
+      ${dev}
+      <div class="box"><h4>Пул</h4>
+        <div class="kv"><span>Площадка</span><b>${esc(p?.dex || "—")}</b></div>
+        <div class="kv"><span>Адрес пула</span>${p?.addr ? `<a href="https://solscan.io/account/${esc(p.addr)}" target="_blank" rel="noopener noreferrer">${esc(shortAddr(p.addr))} ↗</a>` : "<b>—</b>"}</div>
+        <div class="kv"><span>Создан</span><b>${p?.created ? new Date(p.created).toLocaleString("ru-RU") : "—"}</b></div></div>
+      <div class="box"><h4>Ссылки</h4><div class="lnk">
+        <a class="pf" href="https://pump.fun/coin/${esc(m)}" target="_blank" rel="noopener noreferrer">pump.fun ↗</a>
+        <a href="https://dexscreener.com/solana/${esc(m)}" target="_blank" rel="noopener noreferrer">DexScreener ↗</a>
+        <a href="https://app.bubblemaps.io/sol/token/${esc(m)}" target="_blank" rel="noopener noreferrer">Карта пузырей ↗</a>
+        <a href="https://rugcheck.xyz/tokens/${esc(m)}" target="_blank" rel="noopener noreferrer">RugCheck ↗</a>
+        <a href="https://solscan.io/token/${esc(m)}" target="_blank" rel="noopener noreferrer">Solscan ↗</a>
+        <a href="https://x.com/search?q=${encodeURIComponent(m)}" target="_blank" rel="noopener noreferrer">Поиск в X ↗</a></div></div>
+    </div></div>`;
+  if (oldFrame && p?.addr && oldFrame.src.includes(p.addr)) tpEl.querySelector(".chart").replaceChildren(oldFrame);
+  renderTpTab();
+}
+tpEl.addEventListener("click", async (e) => {
+  const tt = e.target.closest("[data-tt]");
+  if (tt) { TP.tab = tt.dataset.tt; tpEl.querySelectorAll("[data-tt]").forEach((b) => b.classList.toggle("on", b === tt)); renderTpTab(); if (TP.tab === "trades" && !TP.trades) loadTrades(); return; }
+  const cp = e.target.closest(".addr2");
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.a); cp.textContent = "скопировано ✓"; } catch { cp.textContent = "не вышло"; } return; }
+  const wl = e.target.closest("[data-wal]");
+  if (wl) {
+    const a = wl.dataset.wal;
+    if (!S.wallets.includes(a)) { S.wallets.unshift(a); S.wallets = S.wallets.slice(0, 8); store.set("rt_wallets", S.wallets); }
+    S.wsel = a; closeToken(); setView("wallets"); fetchWallet(a, true);
+  }
+});
+// ---------- клики: открыть токен, купить, продать, ⚡ ----------
+document.addEventListener("click", (e) => {
+  if (mdl.contains(e.target)) return;
+  const q = e.target.closest("[data-qbuy]");
+  if (q) { quickBuy(q.dataset.qbuy, q.dataset.qamt ? Number(q.dataset.qamt) : S.qb); return; }
+  const b = e.target.closest("[data-buy]");
+  if (b) { openBuy(b.dataset.buy, "buy"); return; }
+  const sl = e.target.closest("[data-sell]");
+  if (sl) { openBuy(sl.dataset.sell, "sell"); return; }
+  const tk = e.target.closest("[data-tok]");
+  if (tk) openToken(tk.dataset.tok);
+});
+renderWbtn();
+
+// ---------- переключение экранов ----------
+const VIEWS = { trenches: "v-trenches", trend: "v-trend", watch: "v-watch", wallets: "v-wallets", sniper: "v-sniper" };
+function setView(v) {
+  if (!VIEWS[v]) v = "trenches";
+  S.view = v;
+  for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
+  $("tabs").hidden = v !== "trenches";
+  $("nav").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  try { history.replaceState(null, "", v === "trenches" ? location.pathname : "#" + v); } catch { /* не критично */ }
+  renderAll();
+  if (v === "watch") pollWatch();
+  if (v === "wallets") { renderWallets(); if (S.wsel) fetchWallet(S.wsel); }
+  if (v === "trenches") pollHot();
+}
+$("nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
+setView((location.hash || "").slice(1));
+poll();
+</script>
+<script src="/sniper.js"></script>
+</body>
+</html>
